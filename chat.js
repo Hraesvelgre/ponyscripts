@@ -435,7 +435,7 @@ run(qs,s).then(h=>{
 if(!h)return say('Derpibooru ['+lab+']: nothing. Try '+lk(ex));
 const pg='https://derpibooru.org/images/'+h.id,m=MEDIA(h);
 if(!m)return say('Derpibooru ['+lab+']: '+pg);
-const tg=h.tags||'',rat=/rating:explicit/i.test(tg)?'explicit':/rating:questionable/i.test(tg)?'questionable':'';
+const tg=h.tags||'',rat=/explicit/i.test(tg)?'explicit':/questionable/i.test(tg)?'questionable':'';
 const inner='<a href="'+pg+'" target="_blank" rel="noopener noreferrer">'+(m.i||m.v)+'</a>';
 sayH('Derpibooru ['+lab+']: '+(rat?'<details class="sp"><summary>'+rat+' — click to reveal</summary>'+inner+'</details>':inner));
 }).catch(()=>say('Derpibooru ['+lab+']: '+lk(ex)))};
@@ -462,10 +462,10 @@ CMD.cmds=s=>{const l=Object.keys(CMD).sort().map(k=>'!'+k);for(let i=0;i<l.lengt
 
 Object.keys(CHARS).forEach(c=>{
   CMD[c]=s=>doPull(CHARS[c],s);
-  CMD['lewd'+c]=s=>doPull(CHARS[c],s,'rating:explicit');
+  CMD['lewd'+c]=s=>doPull(CHARS[c],s,'explicit');
 });
 CMD.pone=(s,u,a)=>doPull(a||'safe,pony',s);
-CMD.lewd=(s,u,a)=>doPull(a||'pony',s,'rating:explicit');
+CMD.lewd=(s,u,a)=>doPull(a||'pony',s,'explicit');
 CMD.r34=(s,u,a)=>CMD.lewd(s,u,a);
 CMD.derpibooru=(s,u,a)=>doPull(a||'',s);
 
