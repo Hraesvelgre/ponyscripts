@@ -219,17 +219,15 @@ details.sp[open] summary::before { content: "▾ "; }
 details.sp[open] .dimg { animation: pop .25s ease-out; }
 @keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
-/* ---- corner pony + toolbar ---- */
+/* ---- corner pony toolbar (sits in the left controls) ---- */
 #pp-bar {
-  position: fixed; right: 10px; bottom: 10px;
-  z-index: 9000;
-  display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
-  padding: 5px 6px;
-  border-radius: 8px;
-  background: rgba(20, 12, 40, .82);
+  display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  position: static; right: auto; bottom: auto;
+  margin: 4px 0 0; vertical-align: middle;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(20, 12, 40, .6);
   border: 1px solid var(--grape);
-  box-shadow: 0 2px 14px rgba(0,0,0,.6);
-  backdrop-filter: blur(3px);
 }
 #pp-bar .btn {
   background: var(--plum) !important;
@@ -270,8 +268,7 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
   user-select: none; -webkit-user-select: none;
   filter: drop-shadow(0 0 10px var(--glow));
 }
-#pp-corner-wrap:active { cursor: grabbing; }
-#pp-corner-wrap.dragging { filter: drop-shadow(0 0 18px var(--pink)); }
+#pp-corner-wrap.dragging { cursor: grabbing; filter: drop-shadow(0 0 18px var(--pink)); }
 
 #pony-corner {
   display: block; width: 100%; height: 100%;
@@ -284,7 +281,7 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 
 @media (max-width: 768px) {
   #pp-corner-wrap { width: 96px; height: 96px; left: 6px; bottom: 6px; }
-  #pp-bar { right: 6px; bottom: 6px; padding: 4px; }
+  #pp-bar { padding: 3px; }
   #pony-pick { max-width: 104px; }
   #messagebuffer .dimg { max-height: 260px; }
   #motd { font-size: 15px; padding: 8px; }
