@@ -1,4 +1,4 @@
-/* chat.js v3 */
+/* chat.js v4 */
 (function boot(){
   if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
   if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -6,66 +6,224 @@
 (()=>{
 const on=(e,f)=>{if(window.socket&&socket.on)socket.on(e,f)};
 const P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
-const CORNER=`Aloe|Aloe/stand_aloe_right.gif
-Angel|Angel/angel_stand_right.gif
-Apple Bloom|Apple Bloom/stand_right.gif
-Applejack|Applejack/stand_aj_right.gif
-Berry Punch|Berry Punch/stand_berry_right.gif
-Big Mac|Big Mac/stand_bigmac_right.gif
-Blossomforth|Blossomforth/blossomforth_stand_right.gif
-Braeburn|Braeburn/stand_right.gif
-Caramel|Caramel/caramel_stand_right.gif
-Cheerilee|Cheerilee/stand_cheerilee_right.gif
-Cherry Berry|Cherry Berry/cherry_berry_stand_right.gif
-Cloudchaser|Cloudchaser/stand_cloudchaser_right.gif
-Coco Pommel|Coco Pommel/stand_coco_right.gif
-Daisy|Daisy/daisy_stand_right.gif
-Derpy|Derpy Hooves/derpy_stand_right.gif
-Diamond Tiara|Diamond Tiara/stand_right.gif
-Discord|Discord/stand_right.gif
-Fluttershy|Fluttershy/stand_fluttershy_right.gif
-Frederic|Frederic Horseshoepin/fred_stand_right.gif
-Gummy|Gummy/stand_gummy_right.gif
-Hoity-Toity|Hoity-Toity/stand_right.gif
-Lemon Hearts|Lemon Hearts/lemon_hearts_stand_right.gif
-Lightning Bolt|Lightning Bolt/lightning_bolt_stand_right.gif
-Lotus|Lotus/stand_lotus_right.gif
-Lyra|Lyra/lyra_stand_right.gif
-Mayor Mare|Mayor Mare/stand_right.gif
-Minuette|Minuette/colgate_stand_right.gif
-Nightmare Moon|Nightmare Moon/stand_right.gif
-Octavia|Octavia/stand_right.gif
-Opalescence|Opalescence/opal_stand_right.gif
-Pear Butter|Pear Butter/pear-butter-stand-right.gif
-Pinkamena|Pinkamena Diane Pie/stand_pinkamena_right.gif
-Pinkie Pie|Pinkie Pie/stand_pinkiepie_right.gif
-Pipsqueak|Pipsqueak/stand_right.gif
-Princess Cadance|Princess Cadance/stand_right.gif
-Princess Celestia|Princess Celestia/stand_right.gif
-Princess Luna|Princess Luna (Season 1)/stand_right.gif
-Rainbow Dash|Rainbow Dash/stand_rainbow_right.gif
-Rarity|Rarity/stand_rarity_right.gif
-Roseluck|Roseluck/rose_stand_right.gif
-Royal Guard|Royal Guard/royalguard_stand_right.gif
-Sheriff Silverstar|Sheriff Silverstar/stand_right.gif
-Shining Armor|Shining Armor/stand_right.gif
-Silver Spoon|Silver Spoon/stand_right.gif
-Snails|Snails/snails_stand_right.gif
-Snips|Snips/snips_stand_right.gif
-Sparkler|Sparkler/sparkler_stand_right.gif
-Spike|Spike/spike_stand_right.gif
-Spitfire|Spitfire/spitfire_stand_right.gif
-Stella|Stella/stand_right.gif
-Sunset Shimmer|Sunset Shimmer/stand_right.gif
-Surprise|Surprise/stand_surprise_right.gif
-Sweetie Belle|Sweetie Belle/stand_right.gif
-Trixie|Trixie/stand_right.gif
-Twilight Sparkle|Twilight Sparkle/stand_twilight_right.gif
-Twinkleshine|Twinkleshine/twinkleshine_stand_right.gif
-Uncle Orange|Uncle Orange/orange_stand_right.gif
-Vinyl Scratch|Vinyl Scratch/stand_right.gif
-Winona|Winona/winona_stand_right.gif
-Zecora|Zecora/stand_zecora_right.gif`.split('\n').map(l=>{const i=l.indexOf('|');return{n:l.slice(0,i),g:P+encodeURIComponent(l.slice(i+1)).replace(/%2F/g,'/')}});
+
+/* name|folder */
+const LIST=`Aloe|Aloe
+Angel|Angel
+Apple Bloom|Apple Bloom
+Applejack|Applejack
+Applejack (Filly)|Applejack (Filly)
+Aria Blaze|Aria Blaze
+Autumn Blaze|Autumn Blaze
+Babs Seed|Babs Seed
+Berry Punch|Berry Punch
+Big Mac|Big Mac
+Blossomforth|Blossomforth
+Bon-Bon|Bon-Bon
+Braeburn|Braeburn
+Bulk Biceps|Bulk Biceps
+Button Mash|Button Mash
+Caramel|Caramel
+Carrot Top|Carrot Top
+Cheerilee|Cheerilee
+Cheese Sandwich|Cheese Sandwich
+Cherry Berry|Cherry Berry
+Cloud Kicker|Cloud Kicker
+Cloudchaser|Cloudchaser
+Coco Pommel|Coco Pommel
+Cozy Glow|Cozy Glow
+Cranky Doodle Donkey|Cranky Doodle Donkey
+Daisy|Daisy
+Daring Do|Daring Do
+Davenport|Davenport
+Derpy|Derpy Hooves
+Diamond Tiara|Diamond Tiara
+Dinky Hooves|Dinky Hooves
+Discord|Discord
+Doctor Whooves|Doctor Whooves
+Donut Joe|Donut Joe
+Double Diamond|Double Diamond
+Elsie|Elsie
+Fancypants|Fancypants
+Featherweight|Featherweight
+Fiddlesticks|Fiddlesticks
+Filthy Rich|Filthy Rich
+Flash Sentry|Flash Sentry
+Fleur de lis|Fleur de lis
+Flitter|Flitter
+Flurry Heart|Flurry Heart
+Flutterbat|Flutterbat
+Fluttershy|Fluttershy
+Fluttershy (Filly)|Fluttershy (Filly)
+Frederic|Frederic Horseshoepin
+Gallus|Gallus
+Gilda|Gilda
+Goldie Delicious|Goldie Delicious
+Granny Smith|Granny Smith
+Gummy|Gummy
+Hoity-Toity|Hoity-Toity
+Iron Will|Iron Will
+King Sombra|King Sombra
+King Thorax|King Thorax
+Lightning Dust|Lightning Dust
+Lily|Lily
+Limestone Pie|Limestone Pie
+Little Strongheart|Little Strongheart
+Lotus|Lotus
+Luster Dawn|Luster Dawn
+Lyra|Lyra
+Marble Pie|Marble Pie
+Matilda|Matilda
+Maud Pie|Maud Pie
+Mayor Mare|Mayor Mare
+Minuette|Minuette
+Moondancer|Moondancer
+Mr Cake|Mr Cake
+Mrs Cake|Mrs Cake
+Nightmare Moon|Nightmare Moon
+Nurse Redheart|Nurse Redheart
+Octavia|Octavia
+Ocellus|Ocellus
+Opalescence|Opalescence
+Owlowiscious|Owlowiscious
+Party Favor|Party Favor
+Pear Butter|Pear Butter
+Photo Finish|Photo Finish
+Pinkamena|Pinkamena Diane Pie
+Pinkie Pie|Pinkie Pie
+Pinkie Pie (Filly)|Pinkie Pie (Filly)
+Pipsqueak|Pipsqueak
+Prince Blueblood|Prince Blueblood
+Princess Cadance|Princess Cadance
+Princess Celestia|Princess Celestia
+Princess Celestia (Filly)|Princess Celestia (Filly)
+Princess Ember|Princess Ember
+Princess Luna|Princess Luna (Season 1)
+Princess Luna (Filly)|Princess Luna (Filly)
+Princess Twilight|Princess Twilight Sparkle
+Pumpkin Cake|Pumpkin Cake
+Queen Chrysalis|Queen Chrysalis
+Rainbow Dash|Rainbow Dash
+Rainbow Dash (Filly)|Rainbow Dash (Filly)
+Raindrops|Raindrops
+Rarity|Rarity
+Rarity (Filly)|Rarity (Filly)
+Roseluck|Roseluck
+Royal Guard|Royal Guard
+Royal Night Guard|Royal Night Guard
+Ruby Pinch|Ruby Pinch
+Sandbar|Sandbar
+Sapphire Shores|Sapphire Shores
+Scootaloo|Scootaloo
+Screwball|Screwball
+Sea Swirl|Sea Swirl
+Shadowbolt|Shadowbolt
+Sheriff Silverstar|Sheriff Silverstar
+Shining Armor|Shining Armor
+Shoeshine|Shoeshine
+Silver Spoon|Silver Spoon
+Silverstream|Silverstream
+Sir Colton Vines|Sir Colton Vines
+Slendermane|Slendermane
+Smolder|Smolder
+Smooze|Smooze
+Snails|Snails
+Snips|Snips
+Soarin|Soarin'
+Somnambula|Somnambula
+Sonata Dusk|Sonata Dusk
+Songbird Serenade|Songbird Serenade
+Sparkler|Sparkler
+Sphinx|Sphinx
+Spike|Spike
+Spitfire|Spitfire
+Spoiled Rich|Spoiled Rich
+Starlight Glimmer|Starlight Glimmer
+Stella|Stella
+Steven Magnet|Steven Magnet
+Sugar Belle|Sugar Belle
+Sunburst|Sunburst
+Sunset Shimmer|Sunset Shimmer
+Suri Polomare|Suri Polomare
+Surprise|Surprise
+Sweetie Belle|Sweetie Belle
+Tank|Tank
+Tempest Shadow|Tempest Shadow
+Thunderlane|Thunderlane
+Tirek|Tirek
+Tree Hugger|Tree Hugger
+Trenderhoof|Trenderhoof
+Trixie|Trixie
+Trouble Shoes|Trouble Shoes
+Truffle Shuffle|Truffle Shuffle
+Twilight Sparkle|Twilight Sparkle
+Twilight Sparkle (Filly)|Twilight Sparkle (Filly)
+Twinkleshine|Twinkleshine
+Twist|Twist
+Uncle Orange|Uncle Orange
+Vinyl Scratch|Vinyl Scratch
+Violet|Violet
+Winona|Winona
+Yona|Yona
+Zecora|Zecora
+Zephyr Breeze|Zephyr Breeze
+Zipporwhill|Zipporwhill`;
+
+const FIX={
+'Twilight Sparkle':'stand_twilight_right.gif',
+'Pinkie Pie':'stand_pinkiepie_right.gif',
+'Pinkamena':'stand_pinkamena_right.gif',
+'Applejack':'stand_aj_right.gif',
+'Rainbow Dash':'stand_rainbow_right.gif',
+'Rarity':'stand_rarity_right.gif',
+'Fluttershy':'stand_fluttershy_right.gif',
+'Spike':'spike_stand_right.gif',
+'Derpy':'derpy_stand_right.gif',
+'Big Mac':'stand_bigmac_right.gif',
+'Minuette':'colgate_stand_right.gif',
+'Roseluck':'rose_stand_right.gif',
+'Pear Butter':'pear-butter-stand-right.gif',
+'Uncle Orange':'orange_stand_right.gif',
+'Zecora':'stand_zecora_right.gif',
+'Royal Guard':'royalguard_stand_right.gif',
+'Gummy':'stand_gummy_right.gif',
+'Winona':'winona_stand_right.gif',
+'Frederic':'fred_stand_right.gif',
+'Sir Colton Vines':'colton_stand_right.gif',
+'Sparkler':'sparkler_stand_right.gif',
+'Octavia':'octavia_stand_right.gif',
+'Lotus':'stand_lotus_right.gif',
+'Aloe':'stand_aloe_right.gif',
+'Cherry Berry':'cherry_berry_stand_right.gif',
+'Cloudchaser':'stand_cloudchaser_right.gif',
+'Coco Pommel':'stand_coco_right.gif',
+'Cheerilee':'stand_cheerilee_right.gif',
+'Caramel':'caramel_stand_right.gif',
+'Berry Punch':'stand_berry_right.gif',
+'Blossomforth':'blossomforth_stand_right.gif',
+'Angel':'angel_stand_right.gif',
+'Lyra':'lyra_stand_right.gif',
+'Daisy':'daisy_stand_right.gif',
+'Snails':'snails_stand_right.gif',
+'Snips':'snips_stand_right.gif',
+'Spitfire':'spitfire_stand_right.gif',
+'Twinkleshine':'twinkleshine_stand_right.gif',
+'Opalescence':'opal_stand_right.gif',
+'Surprise':'stand_surprise_right.gif',
+'Flutterbat':'stand_right.gif'
+};
+
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const CORNER=LIST.split('\n').map(l=>{
+  const i=l.indexOf('|');
+  const n=l.slice(0,i).trim(), f=l.slice(i+1).trim();
+  const base=P+encodeURIComponent(f).replace(/%2F/g,'/')+'/';
+  const s=slug(n), first=s.split('_')[0];
+  const tryList=[].concat(FIX[n]?[FIX[n]]:[],
+    ['stand_right.gif',s+'_stand_right.gif','stand_'+first+'_right.gif',s+'_stand.gif','stand.gif',s+'_right.gif']);
+  const urls=tryList.filter((v,ix,a)=>a.indexOf(v)===ix).map(x=>base+x);
+  return {n,f,g:urls[0],urls};
+});
 
 const pk=(s,n)=>{let h=0;for(const c of s)h=(Math.imul(h,31)+c.charCodeAt(0))|0;return(h>>>0)%n};
 const pick=(a,s)=>a[pk(s,a.length)];
@@ -485,7 +643,8 @@ on('chatMsg',d=>{
 try{
   const bar=$('<div id="pp-bar">').css({
     display:'inline-flex',flexWrap:'wrap',gap:'4px',alignItems:'center',
-    margin:'2px 0 2px 4px',verticalAlign:'middle',padding:'3px 4px',
+    position:'static',right:'auto',bottom:'auto',
+    margin:'4px 0 0',verticalAlign:'middle',padding:'3px 4px',
     borderRadius:'6px',background:'rgba(20,12,40,.6)',border:'1px solid #6d4aa8'
   });
 
@@ -585,19 +744,24 @@ try{
   $(window).on('resize',pin);
   wrap.on('dblclick',()=>{try{localStorage.removeItem('pp-pos')}catch(e){}home()});
 
-  let cur=-1,fails=0;
+  let cur=-1,ci=0,skips=0;
+  const load=()=>{im.attr('src',CORNER[cur].urls[ci])};
   const show=i=>{
     cur=((i%CORNER.length)+CORNER.length)%CORNER.length;
-    im.attr('src',CORNER[cur].g);
+    ci=0;skips=0;
     sel[0].value=CORNER[cur].n;
     try{localStorage.setItem('pp-corner',CORNER[cur].n)}catch(e){}
+    load();
   };
-  im.on('load',()=>{fails=0;pin()});
-  im.on('error',()=>{if(fails++<CORNER.length)show(cur+1)});
+  im.on('load',pin);
+  im.on('error',()=>{
+    if(ci+1<CORNER[cur].urls.length){ci++;load()}
+    else if(skips++<CORNER.length)show(cur+1);
+  });
 
   sel.on('change',function(){
     const i=CORNER.findIndex(x=>x.n===this.value);
-    if(i>-1){fails=0;show(i)}
+    if(i>-1)show(i);
   });
 
   try{
