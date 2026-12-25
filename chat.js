@@ -68,9 +68,11 @@ Vinyl Scratch|Vinyl Scratch/stand_right.gif
 Winona|Winona/winona_stand_right.gif
 Zecora|Zecora/stand_zecora_right.gif`.split('\n').map(l=>{const i=l.indexOf('|');return{n:l.slice(0,i),g:P+encodeURIComponent(l.slice(i+1)).replace(/%2F/g,'/')}});
 
+const bar=$('<div id="pp-bar">').appendTo('body');
+
 const gl2=k=>{try{return localStorage.getItem(k)==='1'}catch(e){return 0}};
 const sl2=(k,o)=>{try{localStorage.setItem(k,o?'1':'0')}catch(e){}};
-const tgl=(id,lb,k)=>{let o=gl2(k);const b=$('<button class="btn btn-sm btn-default" type="button">').attr('id',id);const pt=()=>{b.text(lb+(o?' on':' off')).toggleClass('on',!!o)};b.on('click',()=>{o=!o;sl2(k,o);pt()});pt();$('#leftcontrols').append(b);return()=>o};
+const tgl=(id,lb,k)=>{let o=gl2(k);const b=$('<button class="btn btn-sm btn-default" type="button">').attr('id',id);const pt=()=>{b.text(lb+(o?' on':' off')).toggleClass('on',!!o)};b.on('click',()=>{o=!o;sl2(k,o);pt()});pt();bar.append(b);return()=>o};
 const snow=tgl('snow-btn','❄ Snow','fx-snow'),spk=tgl('spark-btn','✨ Sparkles','fx-spark');
 const pt2=(c,s,css)=>{const e=$('<span>').addClass(c).text(s).css(css).appendTo('body');e.on('animationend',()=>e.remove())};
 setInterval(()=>{if(snow()&&!document.hidden)pt2('flake','❄',{left:Math.random()*100+'vw',fontSize:8+Math.random()*12,animationDuration:6+Math.random()*6+'s'})},220);
@@ -237,7 +239,7 @@ const TRIV=[
 ["What is Twilight Sparkle's special talent?","Magic."],
 ["What kind of animal does Fluttershy care for most?","All of them, but especially the shy ones."],
 ["Which pony is the fastest flyer in Equestria?","Rainbow Dash."],
-["Which pony is Applejack's family farm called?","Sweet Apple Acres."],
+["What is Applejack's family farm called?","Sweet Apple Acres."],
 ["Which princess raises the moon?","Princess Luna."],
 ["What does Rarity do for a living?","Fashion design. Carousel Boutique."],
 ["What is the town called?","Ponyville."],
@@ -549,66 +551,72 @@ const gGet=k=>{try{return localStorage.getItem('pp-art-'+k)}catch(e){return null
 const gSet=(k,v)=>{try{localStorage.setItem('pp-art-'+k,v)}catch(e){}};
 const gPos=()=>{try{return JSON.parse(localStorage.getItem('pp-pos')||'null')}catch(e){return null}};
 const sPos=p=>{try{localStorage.setItem('pp-pos',JSON.stringify(p))}catch(e){}};
-let cur=null;
 
-const im=$('<img id="pony-corner" alt="" draggable="false">')
-  .css({cursor:'grab',touchAction:'none',userSelect:'none',zIndex:9000,position:'fixed'})
-  .appendTo('body');
+const wrap=$('<div id="pp-corner-wrap">').appendTo('body');
+const im=$('<img id="pony-corner" alt="" draggable="false">').appendTo(wrap);
+if(!wrap[0].offsetWidth)wrap.css({width:'140px',height:'140px'});
 
+const dims=()=>({w:wrap[0].offsetWidth,h:wrap[0].offsetHeight});
 const clamp=(x,y,w,h)=>({
   x:Math.min(Math.max(0,x),Math.max(0,innerWidth-w)),
   y:Math.min(Math.max(0,y),Math.max(0,innerHeight-h))
 });
-const place=(x,y)=>{im.css({left:x+'px',top:y+'px',right:'auto',bottom:'auto'})};
-const rect=()=>im[0].getBoundingClientRect();
-const pin=()=>{const r=rect(),p=clamp(r.left,r.top,r.width,r.height);place(p.x,p.y);return p};
+const place=(x,y)=>wrap.css({left:x+'px',top:y+'px',right:'auto',bottom:'auto'});
+const pin=()=>{
+  if(!wrap[0].style.left)return null;
+  const d=dims(),p=clamp(parseFloat(wrap[0].style.left)||0,parseFloat(wrap[0].style.top)||0,d.w,d.h);
+  place(p.x,p.y);return p;
+};
 
+let cur=null,req=0;
 const art=n=>{
-  const c=gGet(n);if(c){if(cur===n)im.attr('src',c);return}
+  const c=gGet(n);
+  if(c){if(c!=='!'&&cur===n)im.attr('src',c);return}
+  const t=++req;
   fetch('https://derpibooru.org/api/v1/json/search/images?per_page=1&sf=score&filter_id='+F+'&q='+encodeURIComponent(n+',safe,pony'))
     .then(r=>r.ok?r.json():null)
     .then(j=>{
-      const h=j&&j.images&&j.images[0];if(!h||cur!==n)return;
+      const h=j&&j.images&&j.images[0];
+      if(!h){gSet(n,'!');return}
       const s=(h.representations&&(h.representations.large||h.representations.medium))||h.view_url;
-      if(!s)return;gSet(n,s);im.attr('src',s);
-    }).catch(()=>{});
+      if(!s){gSet(n,'!');return}
+      gSet(n,s);
+      if(t===req&&cur===n){im.attr('src',s);pin()}
+    }).catch(()=>{gSet(n,'!')});
 };
 const setPony=n=>{
   const e=CORNER.filter(x=>x.n===n)[0];if(!e)return;
-  cur=n;im.attr('src',e.g);art(n);
+  cur=n;im.attr('src',e.g);
   try{localStorage.setItem('pp-corner',n)}catch(x){}
-  sel.val(n);
+  if(sel[0].value!==n)sel[0].value=n;
+  art(n);
 };
 
-const sel=$('<select id="pony-pick" class="btn btn-sm btn-default" title="Corner pony">');
+const sel=$('<select id="pony-pick" title="Corner pony">');
 CORNER.forEach(x=>$('<option>').val(x.n).text(x.n).appendTo(sel));
-sel.on('change',()=>setPony(sel.val())).appendTo('#leftcontrols');
-$('<button class="btn btn-sm btn-default" type="button">Next pony</button>')
-  .on('click',()=>setPony(CORNER[(CORNER.findIndex(x=>x.n===cur)+1)%CORNER.length].n))
-  .appendTo('#leftcontrols');
+sel.on('change',function(){setPony(this.value)});
+bar.append(sel);
 
 /* drag */
 let drag=null;
-im.on('pointerdown',e=>{
+wrap.on('pointerdown',e=>{
   if(e.button)return;
-  const r=rect();
-  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
-  im.css({cursor:'grabbing'});
-  try{im[0].setPointerCapture(e.pointerId)}catch(x){}
+  const d=dims();
+  drag={dx:e.clientX-wrap[0].offsetLeft,dy:e.clientY-wrap[0].offsetTop,w:d.w,h:d.h};
+  wrap.addClass('dragging');
+  try{wrap[0].setPointerCapture(e.pointerId)}catch(x){}
   e.preventDefault();
 });
-$(document).on('pointermove',e=>{
+wrap.on('pointermove',e=>{
   if(!drag)return;
-  const r=rect(),p=clamp(e.clientX-drag.dx,e.clientY-drag.dy,r.width,r.height);
+  const p=clamp(e.clientX-drag.dx,e.clientY-drag.dy,drag.w,drag.h);
   place(p.x,p.y);
-  e.preventDefault();
 });
-const drop=()=>{if(!drag)return;drag=null;im.css({cursor:'grab'});sPos(pin())};
-$(document).on('pointerup pointercancel',drop);
-im.on('dblclick',()=>{try{localStorage.removeItem('pp-pos')}catch(e){}
-  im.css({left:'',top:'',right:'',bottom:''});});
-$(window).on('resize',()=>{if(im[0].style.left)pin()});
-im.on('load',()=>{if(im[0].style.left)pin()});
+const drop=()=>{if(!drag)return;drag=null;wrap.removeClass('dragging');sPos(pin())};
+wrap.on('pointerup pointercancel lostpointercapture',drop);
+wrap.on('dblclick',()=>{try{localStorage.removeItem('pp-pos')}catch(e){}
+  wrap.css({left:'',top:'',right:'',bottom:''})});
+$(window).on('resize',pin);
 
 (()=>{
   const p=gPos();if(p)place(p.x,p.y);
