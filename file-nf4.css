@@ -221,7 +221,7 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 
 /* ---- corner pony + toolbar ---- */
 #pp-bar {
-  position: fixed; left: 10px; bottom: 10px;
+  position: fixed; right: 10px; bottom: 10px;
   z-index: 9000;
   display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
   padding: 5px 6px;
@@ -261,8 +261,8 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 #pony-pick option { background: var(--plum); color: #fff; }
 
 #pp-corner-wrap {
-  position: fixed; right: 10px; bottom: 10px;
-  left: auto; top: auto;
+  position: fixed; left: 10px; bottom: 10px;
+  right: auto; top: auto;
   width: 140px; height: 140px;
   z-index: 9001;
   cursor: grab;
@@ -283,8 +283,8 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 @media (max-width: 768px) {
-  #pp-corner-wrap { width: 96px; height: 96px; right: 6px; bottom: 6px; }
-  #pp-bar { left: 6px; bottom: 6px; padding: 4px; }
+  #pp-corner-wrap { width: 96px; height: 96px; left: 6px; bottom: 6px; }
+  #pp-bar { right: 6px; bottom: 6px; padding: 4px; }
   #pony-pick { max-width: 104px; }
   #messagebuffer .dimg { max-height: 260px; }
   #motd { font-size: 15px; padding: 8px; }
