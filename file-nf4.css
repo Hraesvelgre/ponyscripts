@@ -219,19 +219,72 @@ details.sp[open] summary::before { content: "▾ "; }
 details.sp[open] .dimg { animation: pop .25s ease-out; }
 @keyframes pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
+#pp-bar {
+  position: fixed; left: 10px; bottom: 10px;
+  z-index: 9000;
+  display: flex; gap: 5px; align-items: center; flex-wrap: wrap;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(20, 12, 40, .82);
+  border: 1px solid var(--grape);
+  box-shadow: 0 2px 14px rgba(0,0,0,.6);
+  backdrop-filter: blur(3px);
+}
+#pp-bar .btn {
+  background: var(--plum) !important;
+  border-color: var(--grape) !important;
+  color: #fff !important;
+  font-weight: 700;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+#pp-bar .btn:hover { background: var(--grape) !important; border-color: var(--lilac) !important; box-shadow: 0 0 10px var(--glow); }
+#pp-bar .btn:active { background: var(--lilac) !important; color: #0b0718 !important; }
+#pp-bar .btn.on {
+  background: var(--lilac) !important;
+  border-color: var(--pink) !important;
+  color: #0b0718 !important;
+  box-shadow: 0 0 12px var(--pink);
+}
+
+#pony-pick {
+  font: 700 12px 'Baloo 2', sans-serif;
+  padding: 3px 6px;
+  max-width: 132px;
+  color: #fff;
+  background: var(--plum);
+  border: 1px solid var(--grape);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#pony-pick:hover { background: var(--grape); border-color: var(--lilac); }
+#pony-pick option { background: var(--plum); color: #fff; }
+
+#pp-corner-wrap {
+  position: fixed; right: 10px; bottom: 10px;
+  left: auto; top: auto;
+  width: 140px; height: 140px;
+  z-index: 9001;
+  cursor: grab;
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  filter: drop-shadow(0 0 10px var(--glow));
+}
+#pp-corner-wrap:active { cursor: grabbing; }
+#pp-corner-wrap.dragging { filter: drop-shadow(0 0 18px var(--pink)); }
+
 #pony-corner {
-  position: fixed; left: 0; bottom: 0;
-  width: 120px; height: 120px;
+  display: block; width: 100%; height: 100%;
   object-fit: contain;
   pointer-events: none;
-  z-index: 1;
-  filter: drop-shadow(0 0 10px var(--glow));
+  user-select: none;
   animation: breathe 4s ease-in-out infinite;
 }
 @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 @media (max-width: 768px) {
-  #pony-corner { width: 80px; height: 80px; opacity: .85; }
+  #pp-corner-wrap { width: 96px; height: 96px; right: 6px; bottom: 6px; }
+  #pp-bar { left: 6px; bottom: 6px; padding: 4px; }
+  #pony-pick { max-width: 104px; }
   #messagebuffer .dimg { max-height: 260px; }
   #motd { font-size: 15px; padding: 8px; }
   ::-webkit-scrollbar { width: 7px; height: 7px; }
