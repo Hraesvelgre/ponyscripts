@@ -1,4 +1,4 @@
-/* chat.js v4 */
+/* chat.js v5 */
 (function boot(){
   if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
   if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -533,10 +533,10 @@ const run=(qs,s,i)=>{i=i||0;return dsp(qs[i],s).then(h=>(h||i+1>=qs.length)?h:ru
 const MEDIA=h=>{const r=h.representations||{},st=[r.large,r.medium,r.full,r.small].filter(Boolean),v=/^(webm|mp4)$/i.test(h.format||'')||/\.(webm|mp4)(\?|$)/i.test(h.view_url||'');if(v){const s=[r.full,r.large,h.view_url].filter(Boolean)[0];return s?{v:'<video class="dimg" src="'+s+'" controls autoplay loop playsinline preload="metadata" oncanplay="this.volume=.25;this.play().catch(function(){this.muted=true;this.play()}.bind(this))" onclick="this.muted=!this.muted"></video>'}:null}if(!st.length)return null;return{i:'<img class="dimg" src="'+st[0]+'" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="var c=this.dataset.c.split(\'|\'),i=+this.dataset.i;if(i+1<c.length){this.dataset.i=i+1;this.src=c[i+1]}else{this.style.display=\'none\'}" data-c="'+st.join('|')+'" data-i="0">'}};
 
 let ld2=0;
-const doPull=(tags,s)=>{
+const doPull=(tags,s,raw)=>{
 if(Date.now()-ld2<2500)return;ld2=Date.now();
 const grp=(tags||'').split(',').map(g=>g.trim()).filter(Boolean);
-if(!grp.some(g=>/rating:|^safe$/i.test(g)))grp.unshift('safe');
+if(!raw&&!grp.some(g=>/rating:|^safe$/i.test(g)))grp.unshift('safe');
 const ban=banFor(grp),lab=grp.join(', '),ex=grp.map(q1).join(','),lo=grp.flatMap(g=>g.split(' ').filter(Boolean)).map(q1).join(',');
 const qb=t=>t?(t+','+ban):ban,qs=lo!==ex?[qb(ex),qb(lo)]:[qb(ex)];
 run(qs,s).then(h=>{
@@ -554,12 +554,14 @@ const saveQ=()=>{try{localStorage.setItem('pp-quotes',JSON.stringify(QUOTES.slic
 let race=null;
 
 const CMD={};
-const HELP='Core: !help !cmds !pone | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !boop !bap !whack !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !tarot !haiku | Fx: !party';
+const HELP='Core: !help !cmds !pone !derpibooru | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !boop !bap !whack !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !tarot !haiku | Fx: !party';
 
 CMD.help=s=>say(HELP);
 CMD.cmds=s=>{const l=Object.keys(CMD).sort().map(k=>'!'+k);for(let i=0;i<l.length;i+=9)setTimeout(()=>say(l.slice(i,i+9).join(' ')),(i/9)*300)};
 
 CMD.pone=(s,u,a)=>doPull(a||'pony',s);
+CMD.derpibooru=(s,u,a)=>doPull(a||'',s,1);
+CMD.derp=(s,u,a)=>CMD.derpibooru(s,u,a);
 
 Object.keys(TXT).forEach(k=>{
   CMD[k]=(s,u,a)=>{
