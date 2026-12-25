@@ -7,7 +7,83 @@
 if($('#snow-btn').length)return;
 const on=(e,f)=>{if(window.socket&&socket.on)socket.on(e,f)};
 const D='https://derpicdn.net/img/view/',P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
-const PONY='2023/2/5/3040065 2018/7/21/1786032 2024/4/11/3341219'.split(' ').map(p=>D+p+'.gif').concat('Twilight%20Sparkle/stand_twilight_right.gif Pinkie%20Pie/stand_pinkiepie_right.gif Fluttershy/stand_fluttershy_right.gif Rarity/stand_rarity_right.gif'.split(' ').map(p=>P+p));
+const PONY='2023/2/5/3040065 2018/7/21/1786032 2024/4/11/3341219'.split(' ').map(p=>D+p+'.gif').concat(`Aloe/stand_aloe_right.gif
+Angel/angel_stand_right.gif
+Apple Bloom/stand_right.gif
+Apple Fritter/applefritter_stand_right.gif
+Applejack/stand_aj_right.gif
+Archer/archer_stand_right.gif
+Beauty Brass/beauty_brass_stand_right.gif
+Berry Punch/stand_berry_right.gif
+Blossomforth/blossomforth_stand_right.gif
+Blues/blues_stand_right.gif
+Braeburn/stand_right.gif
+Caesar/stand_right.gif
+Caramel/caramel_stand_right.gif
+Cheerilee/stand_cheerilee_right.gif
+Cherry Berry/cherry_berry_stand_right.gif
+Cloudchaser/stand_cloudchaser_right.gif
+Coco Pommel/stand_coco_right.gif
+Daisy/daisy_stand_right.gif
+Davenport/stand_right.gif
+Derpy Hooves/derpy_stand_right.gif
+Diamond Mint/stand_right.gif
+Diamond Tiara/stand_right.gif
+Elsie/stand_right.gif
+Fluttershy/stand_fluttershy_right.gif
+Frederic Horseshoepin/fred_stand_right.gif
+Gummy/stand_gummy_right.gif
+Hoity-Toity/stand_right.gif
+Horte Cuisine/horte_cuisine_stand_right.gif
+Lemon Hearts/lemon_hearts_stand_right.gif
+Lightning Bolt/lightning_bolt_stand_right.gif
+Lily Longsocks/stand_right.gif
+Lotus/stand_lotus_right.gif
+Lyra/lyra_stand_right.gif
+Mayor Mare/stand_right.gif
+Minuette/colgate_stand_right.gif
+Nightmare Moon/stand_right.gif
+Octavia/octavia_stand_right.gif
+Opalescence/opal_stand_right.gif
+Pear Butter/pear-butter-stand-right.gif
+Pinkamena Diane Pie/stand_pinkamena_right.gif
+Pinkie Pie/stand_pinkiepie_right.gif
+Pipsqueak/stand_right.gif
+Pokey Pierce/stand_right.gif
+Princess Cadance/stand_right.gif
+Princess Cadance (Teenager)/stand_right.gif
+Princess Celestia/stand_right.gif
+Princess Celestia (Filly)/stand_right.gif
+Princess Luna (Filly)/stand_right.gif
+Princess Luna (Season 1)/stand_right.gif
+Rainbow Dash/stand_rainbow_right.gif
+Rainbow Dash (Filly)/stand_filly_dash_right.gif
+Rarity/stand_rarity_right.gif
+Rarity (Filly)/rarityfilly_stand_right.gif
+Roseluck/rose_stand_right.gif
+Royal Guard/royalguard_stand_right.gif
+Sheriff Silverstar/stand_right.gif
+Shining Armor/stand_right.gif
+Silver Spoon/stand_right.gif
+Silverspeed/silverspeed_stand_right.gif
+Sir Colton Vines/colton_stand_right.gif
+Snails/snails_stand_right.gif
+Snips/snips_stand_right.gif
+Sparkler/sparkler_stand_right.gif
+Spike/spike_stand_right.gif
+Spitfire/spitfire_stand_right.gif
+Stella/stand_right.gif
+Surprise/stand_surprise_right.gif
+Svengallop/stand_right.gif
+Sweetie Belle/stand_right.gif
+Trixie/stand_right.gif
+Twilight Sparkle/stand_twilight_right.gif
+Twilight Sparkle (Filly)/twilightfilly_stand_right.gif
+Twinkleshine/twinkleshine_stand_right.gif
+Uncle Orange/orange_stand_right.gif
+Violet/violet_stand_right.gif
+Winona/winona_stand_right.gif
+Zecora/stand_zecora_right.gif`.split('\n').map(p=>P+encodeURIComponent(p).replace(/%2F/g,'/')));
 
 const gl2=k=>{try{return localStorage.getItem(k)==='1'}catch(e){return 0}};
 const sl2=(k,o)=>{try{localStorage.setItem(k,o?'1':'0')}catch(e){}};
@@ -34,22 +110,6 @@ const once=(ms,fn)=>setTimeout(()=>{if(!taken(ms))fn()},Math.floor(Math.random()
 const names=()=>$('#userlist .userlist_username').map(function(){return $(this).text().trim()}).get().filter(Boolean);
 const tgt=(s,me,a)=>{const n=names();if(a){const h=n.filter(x=>x.toLowerCase()===a.toLowerCase())[0];return h||a}const p=n.filter(y=>y.toLowerCase()!==String(me).toLowerCase());return p.length?pick(p,s):'everypony'};
 
-const CHARS={
-twilight:'twilight sparkle',pinkie:'pinkie pie',fluttershy:'fluttershy',rarity:'rarity',applejack:'applejack',
-rainbow:'rainbow dash',spike:'spike',luna:'princess luna',celestia:'princess celestia',cadance:'princess cadance',
-chrysalis:'queen chrysalis',trixie:'trixie',sunset:'sunset shimmer',starlight:'starlight glimmer',maud:'maud pie',
-derpy:'derpy hooves',vinyl:'vinyl scratch',octavia:'octavia melody',zecora:'zecora',cheerilee:'cheerilee',
-bigmac:'big macintosh',scootaloo:'scootaloo',sweetiebelle:'sweetie belle',applebloom:'apple bloom',
-lyra:'lyra heartstrings',bonbon:'bon bon',berry:'berry punch',rosaluck:'rose luck',braeburn:'braeburn',
-soarin:'soarin',spitfire:'spitfire',shining:'shining armor',discord:'discord',flurry:'flurry heart',
-cozy:'cozy glow',sonata:'sonata dusk',aria:'aria blaze',adagio:'adagio dazzle',wallflower:'wallflower blush',
-juniper:'juniper montage',coco:'coco pommel',cloudchaser:'cloudchaser',flitter:'flitter',gilda:'gilda',
-gabby:'gabby',ember:'ember',smolder:'smolder',yona:'yona',ocellus:'ocellus',silverstream:'silverstream',
-gallus:'gallus',sandbar:'sandbar',thorax:'thorax',stygian:'stygian',sunburst:'sunburst',moonie:'moondancer',
-cherry:'cherry jubilee',saffron:'saffron masala',lightning:'lightning dust',sombra:'king sombra',
-nightmare:'nightmare moon',daybreaker:'daybreaker',treehugger:'tree hugger',babs:'babs seed'
-};
-
 const TXT={
 hug:["%u hugs %t tight.","%u wraps %t in a wing-hug.","%u hugs %t and doesn't let go for a while.","%t gets a hug from %u, wanted or not."],
 nuzzle:["%u nuzzles into %t's neck.","%u nuzzles %t. Warm.","%t gets nuzzled and their ears go down."],
@@ -66,22 +126,6 @@ headbutt:["%u headbutts %t affectionately.","%u gives %t a proper headbutt.","%t
 tackle:["%u tackles %t to the floor.","%t is tackled by %u.","%u takes %t out at the knees."],
 carry:["%u scoops %t up and carries them off.","%u puts %t over their back.","%t is carried away by %u."],
 tuck:["%u tucks %t into bed.","%u tucks %t in and turns the light off.","%t gets tucked in by %u."],
-spank:["%u spanks %t.","%u spanks %t, and %t will feel that tomorrow.","%t gets spanked by %u. Loudly."],
-grope:["%u has a feel of %t.","%u gropes %t without ceremony.","%t is groped by %u and pretends not to notice."],
-bite:["%u bites %t.","%u nips %t's neck.","%t is bitten by %u and makes a noise."],
-tease:["%u teases %t until they complain.","%u drags one hoof down %t's side, slowly.","%t is teased by %u. Unfair."],
-grind:["%u grinds against %t.","%u presses into %t and stays there.","%t gets ground against by %u."],
-mount:["%u mounts %t.","%u climbs onto %t's back.","%t is mounted by %u, no warning."],
-heat:["%u is in heat and everyone can tell.","%u's tail is up and their patience is gone.","%u is a mess. It's heat season."],
-slick:["%u is slick to the hock.","%u leaves a damp patch on the floor and blames the weather.","%u is soaked through. Somepony's fault."],
-quiver:["%u's legs are shaking.","%u trembles and holds on.","%u quivers, then gives up."],
-whimper:["%u whimpers.","%u makes a small, embarrassing noise.","%u whines into %t's shoulder."],
-moan:["%u moans, unbothered who hears.","%u lets out a long moan.","%u groans and drops their head."],
-gasp:["%u gasps.","%u's breath catches.","%u gasps and grips something."],
-purr:["%u purrs.","%u rumbles happily.","%u purrs hard enough to vibrate the floor."],
-throb:["%u is throbbing and it's obvious.","%u aches.","%u shifts their weight and tries to be normal."],
-afterglow:["%u is flat on their back, useless and smiling.","%u is in afterglow and cannot form words.","%u is a puddle. Give them a minute."],
-aftercare:["%u fetches water and a blanket.","%u pulls %t close and checks they're alright.","%u does the good part after."],
 wingboner:["%u's wings snap open. No warning.","%u's wings are up and there's no hiding it.","%u's wings flare out. Caught."],
 blush:["%u goes red to the ears.","%u is blushing furiously.","%u hides their face."],
 squee:["%u squee.","%u makes a sound only bats can hear.","%u squees and bounces."],
@@ -205,47 +249,6 @@ A dry spell ends this week. Loudly.
 The next pony who winks at you, you will not be normal about it.
 Do not lend your saddlebags out again. You know how that ends.`.split('\n');
 
-const KINK=`Bit and bridle, or hoof and mane? Pick one and commit.
-Describe the filthiest thing a pony could do with her tail.
-Pick a pony and a piece of tack. Go.
-Feathers, fur or scales? And where.
-Name a pony and the exact noise you'd want her to make.
-Wings pinned, or horn glowing? Choose.
-Where would a hoof feel best, and how hard?
-Describe a pony's come-here look in one filthy sentence.
-Teasing for an hour, or straight to it? No take-backs.
-Which pony would you let tie you up, and with what?
-Name three places on a pony you'd kiss, in order.
-A pony whispers in your ear. What does she say?
-Pick a pony and a stallion, and describe the first ten seconds.
-Heat season, or a quiet night in? Commit.
-Describe hooves on the floor above you at 2am, and why it matters.
-Which pony's mane would you grab, and how hard?
-Blindfold, or lights on?
-Which pony would you let watch?
-Name the pony whose cutie mark you'd kiss first.
-Hold the tail or hold the hips?
-A pony tells you to be quiet. Do you manage it?`.split('\n');
-
-const CLOP=`A storm, a warm barn, and one blanket. Go.
-Twilight's library after closing. Somepony forgot to leave.
-Rarity pins a hem and then pins something else.
-Applejack, a hay bale, and no witnesses.
-Rainbow Dash loses a race on purpose. For once.
-Fluttershy's cottage, and a very patient pony.
-Pinkie Pie brings cake to bed. It gets everywhere.
-A royal night in Canterlot. The guards have been dismissed.
-Zecora's hut. The brew is doing something.
-The spa after hours. Two towels, one bench.
-A train carriage, an empty compartment, a long delay.
-Vinyl Scratch's booth, mid-set, headphones on.
-Cheerilee's classroom, after the last bell.
-A camping trip with one sleeping bag too few.
-Cloudsdale. A cloud house. Very soft floors.
-The bakery at 4am, flour everywhere.
-A bath, and somepony who insists on helping.
-Sweet Apple Acres, cider festival, a quiet barn loft.`.split('\n');
-
 const TRIV=[
 ["Which pony runs Sugarcube Corner?","The Cakes, with Pinkie Pie helping."],
 ["What is Twilight Sparkle's special talent?","Magic."],
@@ -365,7 +368,7 @@ Describe a first kiss with your favourite pony in one sentence.
 Name two ponies and say which tops. Justify in one line.
 Describe being teased for an hour in three sentences.`.split('\n');
 
-const BAP=`a rolled-up newspaper
+const WHACK=`a rolled-up newspaper
 a pillow
 a wooden spoon
 a riding crop
@@ -373,6 +376,31 @@ a wet towel
 a broom
 a book
 a bare hoof`.split('\n');
+
+const BAT=`EEEEEEEEEEEEEEEEEEEEEEEE
+eeeeEEEEeeeEEEEEEEE
+%u hangs upside down and stares at you upside down.
+%u clicks at %t. Sonar, probably.
+%u shrieks. Somewhere, a window rattles.
+%u wraps %t up in a leathery wing.
+%u hangs from the ceiling by their back hooves, brooding.
+%u chitters softly and settles against %t.
+%u steals a mango and eats it upside down.
+%u's ears swivel independently. One of them at %t.
+%u eeeee's at %t until %t eeee's back.
+%u flaps twice and drops onto %t from above.
+%u grooms their own wing, one membrane at a time.
+%u purrs like a broken engine.
+%u nips at %t's ear and clicks.
+%u wraps their wings round themselves like a cloak.
+%u eeeeee's a whole tune. It is not a good tune.
+%u is asleep by dawn and awake at dusk, obviously.
+%u does the bat thing where they hang and sulk at the same time.
+%u's fangs are out. %t is being examined.
+%u boops %t with a nose like a cold bean.
+%u eeeeeeeEEEEEEEEEs directly into %t's ear.
+%u flutters up to the rafters and refuses to come down.`.split('\n');
+
 const SNOG=`soft and slow
 all teeth
 messy
@@ -426,18 +454,17 @@ const run=(qs,s,i)=>{i=i||0;return dsp(qs[i],s).then(h=>(h||i+1>=qs.length)?h:ru
 const MEDIA=h=>{const r=h.representations||{},st=[r.large,r.medium,r.full,r.small].filter(Boolean),v=/^(webm|mp4)$/i.test(h.format||'')||/\.(webm|mp4)(\?|$)/i.test(h.view_url||'');if(v){const s=[r.full,r.large,h.view_url].filter(Boolean)[0];return s?{v:'<video class="dimg" src="'+s+'" controls autoplay loop playsinline preload="metadata" oncanplay="this.volume=.25;this.play().catch(function(){this.muted=true;this.play()}.bind(this))" onclick="this.muted=!this.muted"></video>'}:null}if(!st.length)return null;return{i:'<img class="dimg" src="'+st[0]+'" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="var c=this.dataset.c.split(\'|\'),i=+this.dataset.i;if(i+1<c.length){this.dataset.i=i+1;this.src=c[i+1]}else{this.style.display=\'none\'}" data-c="'+st.join('|')+'" data-i="0">'}};
 
 let ld2=0;
-const doPull=(tags,s,extra)=>{
+const doPull=(tags,s)=>{
 if(Date.now()-ld2<2500)return;ld2=Date.now();
-const grp=(tags+','+(extra||'')).split(',').map(g=>g.trim()).filter(Boolean);
+const grp=(tags||'').split(',').map(g=>g.trim()).filter(Boolean);
+if(!grp.some(g=>/rating:|^safe$/i.test(g)))grp.unshift('safe');
 const ban=banFor(grp),lab=grp.join(', '),ex=grp.map(q1).join(','),lo=grp.flatMap(g=>g.split(' ').filter(Boolean)).map(q1).join(',');
 const qb=t=>t?(t+','+ban):ban,qs=lo!==ex?[qb(ex),qb(lo)]:[qb(ex)];
 run(qs,s).then(h=>{
 if(!h)return say('Derpibooru ['+lab+']: nothing. Try '+lk(ex));
 const pg='https://derpibooru.org/images/'+h.id,m=MEDIA(h);
 if(!m)return say('Derpibooru ['+lab+']: '+pg);
-const tg=h.tags||'',rat=/explicit/i.test(tg)?'explicit':/questionable/i.test(tg)?'questionable':'';
-const inner='<a href="'+pg+'" target="_blank" rel="noopener noreferrer">'+(m.i||m.v)+'</a>';
-sayH('Derpibooru ['+lab+']: '+(rat?'<details class="sp"><summary>'+rat+' — click to reveal</summary>'+inner+'</details>':inner));
+sayH('Derpibooru ['+lab+']: <a href="'+pg+'" target="_blank" rel="noopener noreferrer">'+(m.i||m.v)+'</a>');
 }).catch(()=>say('Derpibooru ['+lab+']: '+lk(ex)))};
 
 const B=()=>{try{return parseInt(localStorage.getItem('pp-bits')||'0',10)||0}catch(e){return 0}};
@@ -448,26 +475,13 @@ const saveQ=()=>{try{localStorage.setItem('pp-quotes',JSON.stringify(QUOTES.slic
 const burst=(n,m)=>{for(let i=0;i<n;i++)setTimeout(()=>pt2('spark','✦',{left:Math.random()*100+'vw',top:m?Math.random()*70+10+'vh':-20,color:'hsl('+Math.floor(Math.random()*360)+',95%,70%)'}),i*12)};
 let race=null;
 
-const NS=()=>{try{return localStorage.getItem('pp-nsfw')==='1'}catch(e){return 0}};
-const setNS=o=>{try{localStorage.setItem('pp-nsfw',o?'1':'0')}catch(e){};$('body').toggleClass('nsfw-on',!!o)};
-setNS(NS());
-const isNS=k=>/^(lewd|r34|kink|clop|truth|dare)/.test(k);
-
 const CMD={};
-const HELP='Core: !help !cmds !pone !lewd !sfw !nsfw !derpibooru | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !bap !boop !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !kink !clop !tarot !haiku';
+const HELP='Core: !help !cmds !pone | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !boop !bap !whack !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !tarot !haiku | Fx: !party';
 
 CMD.help=s=>say(HELP);
-CMD.commands=s=>CMD.help(s);
 CMD.cmds=s=>{const l=Object.keys(CMD).sort().map(k=>'!'+k);for(let i=0;i<l.length;i+=9)setTimeout(()=>say(l.slice(i,i+9).join(' ')),(i/9)*300)};
 
-Object.keys(CHARS).forEach(c=>{
-  CMD[c]=s=>doPull(CHARS[c],s);
-  CMD['lewd'+c]=s=>doPull(CHARS[c],s,'explicit');
-});
-CMD.pone=(s,u,a)=>doPull(a||'safe,pony',s);
-CMD.lewd=(s,u,a)=>doPull(a||'pony',s,'explicit');
-CMD.r34=(s,u,a)=>CMD.lewd(s,u,a);
-CMD.derpibooru=(s,u,a)=>doPull(a||'',s);
+CMD.pone=(s,u,a)=>doPull(a||'pony',s);
 
 Object.keys(TXT).forEach(k=>{
   CMD[k]=(s,u,a)=>{
@@ -476,22 +490,17 @@ Object.keys(TXT).forEach(k=>{
   };
 });
 
-CMD.nsfw=(s,u,a)=>{const v=a?/^(on|yes|1)$/i.test(a):!NS();setNS(v);say(v?'NSFW on. Explicit pulls and lewd commands unlocked.':'NSFW off.')};
-CMD.nsfwstatus=s=>say('NSFW is '+(NS()?'on':'off')+'.');
-CMD.sfw=(s,u,a)=>{if(!a){setNS(false);return say('NSFW off.')}doPull(a,s,'rating:safe')};
+CMD.bap=(s,u,a)=>{const line=pick(BAT,s);say(line.replace(/%u/g,u).replace(/%t/g,line.indexOf('%t')>-1?tgt(s,u,a):''))};
 
 CMD.fortune=s=>{say('The crystal ball swirls... '+pick(FORT,s));for(let i=0;i<10;i++)setTimeout(()=>pt2('spark','✦',{left:Math.random()*40+30+'vw',top:Math.random()*30+35+'vh',color:'hsl(280,90%,80%)'}),i*45)};
-CMD.crystalball=s=>CMD.fortune(s);
-CMD.kink=s=>say(pick(KINK,s));
-CMD.clop=s=>say('Clop seed: '+pick(CLOP,s));
 CMD.trivia=s=>{const q=pick(TRIV,s);say('Pony trivia: '+q[0]);setTimeout(()=>say('Answer: '+q[1]),22000)};
 CMD.wyr=s=>say('Would you rather '+pick(WYR,s));
 CMD.truth=(s,u)=>say(u+': '+pick(TRU,s));
 CMD.dare=(s,u)=>say(u+': '+pick(DARE,s));
 CMD.ship=(s,u,a)=>{const n=names();let b=a&&n.filter(x=>x.toLowerCase()===a.toLowerCase())[0];if(!b){const p=n.filter(y=>y.toLowerCase()!==u.toLowerCase());b=p.length?pick(p,s):'the nearest hay bale'}say(u+' + '+b+': '+pick(SHIP,s)+'.')};
 CMD.spin=s=>{const n=names();say('The bottle spins... and stops on '+(n.length?pick(n,s):'everypony in chat')+'!')};
-CMD.bap=(s,u,a)=>say(u+' baps '+tgt(s,u,a)+' with '+pick(BAP,s)+'!');
 CMD.boop=(s,u,a)=>say(u+' boops '+tgt(s,u,a)+' right on the nose.');
+CMD.whack=(s,u,a)=>say(u+' whacks '+tgt(s,u,a)+' with '+pick(WHACK,s)+'!');
 CMD.snog=(s,u,a)=>say(u+' snogs '+tgt(s,u,a)+'. It is '+pick(SNOG,s)+'.');
 CMD['8ball']=(s,u,a)=>say(u+' asks: '+a+' — '+pick(ANS,s));
 CMD.rate=(s,u,a)=>say((a||'That')+' is '+pick(RATE,s)+'.');
@@ -500,14 +509,8 @@ CMD.pick=(s,u,a)=>{const o=a.split(/\s+or\s+|,|\//).map(x=>x.trim()).filter(Bool
 CMD.roll=(s,u,a)=>{const n=Math.min(1e6,Math.max(2,parseInt(a,10)||100));say(u+' rolled '+(pk(s,n)+1)+' out of '+n)};
 CMD.dice=(s,u,a)=>{const n=Math.min(100,Math.max(2,parseInt(a,10)||6));say(u+' rolls '+n+'d6: '+Array.from({length:n},()=>pk(s+Math.random(),6)+1).join(' '))};
 CMD.coin=s=>say('Flipping... '+(pk(s,2)?'Heads.':'Tails.'));
-CMD.pony=s=>sayH('<img class="dimg" src="'+pick(PONY,s)+'" alt="" loading="lazy">');
 CMD.party=()=>{for(let i=0;i<150;i++)setTimeout(()=>pt2('flake','■',{left:Math.random()*100+'vw',fontSize:8+Math.random()*10,color:'hsl('+Math.floor(Math.random()*360)+',90%,65%)',animationDuration:2.5+Math.random()*2+'s'}),i*15)};
-CMD.cannon=()=>burst(90,1);
-CMD.confetti=()=>burst(120,1);
 CMD.rainbow=(s,u,a)=>{if(!a)return say('Rainbow what?');sayH(a.split('').map((c,i)=>'<span style="color:hsl('+(i*24)+',95%,65%)">'+(c===' '?'&nbsp;':$('<i>').text(c).html())+'</span>').join(''))};
-CMD.owo=(s,u,a)=>a&&say(a.replace(/[rl]/g,'w').replace(/[RL]/g,'W')+' owo');
-CMD.big=(s,u,a)=>a&&say(a.toUpperCase());
-CMD.small=(s,u,a)=>a&&say(a.toLowerCase());
 CMD.bits=s=>say(s+' has '+B()+' bits.');
 CMD.daily=s=>{const d=new Date().toDateString();try{if(localStorage.getItem('pp-daily')===d)return say('Already claimed today.')}catch(e){};try{localStorage.setItem('pp-daily',d)}catch(e){};setB(B()+100);say('+100 bits. You have '+B()+'.')};
 CMD.gamble=(s,u,a)=>{const n=Math.min(B(),Math.max(1,parseInt(a,10)||10));if(!n)return say('No bits to gamble.');if(pk(s,2)){setB(B()+n);say('Won '+n+'. You have '+B()+'.')}else{setB(B()-n);say('Lost '+n+'. You have '+B()+'.')}};
@@ -542,10 +545,8 @@ say(u+' puts '+n+' on '+p.x+' at '+p.o+'x.')};
 CMD.quote=s=>{if(!QUOTES.length)return say('No quotes yet. !addquote <text>');say('"'+pick(QUOTES,s)+'"')};
 CMD.addquote=(s,u,a)=>{if(!a)return say('Add what?');QUOTES.push(a);saveQ();say('Saved. ('+QUOTES.length+')')};
 CMD.seen=(s,u,a)=>{if(!a)return say('Seen who?');const k=Object.keys(seenU).filter(x=>x.toLowerCase()===a.toLowerCase())[0];say(k?k+' was last seen '+Math.round((Date.now()-seenU[k])/60000)+' min ago.':'Not since I loaded.')};
-CMD.uptime=s=>say('Up '+Math.round((Date.now()-ld)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));say('Timer: '+n+'s.');setTimeout(()=>say(u+', your timer is up.'),n*1000)};
 CMD.reload=()=>location.reload();
-CMD.source=()=>say('chat.js v1 — hosted on jsDelivr.');
 
 on('chatMsg',d=>{
 let raw;try{raw=$('<div>').html(d.msg).text().trim()}catch(e){return}
@@ -554,15 +555,19 @@ if(Date.now()-ld<5000)return;
 const low=raw.toLowerCase(),cm=low.split(' ')[0],s=(d.time||'')+(d.username||'')+low;
 if(cm[0]!=='!')return;
 const key=cm.slice(1);
-if(isNS(key)&&!NS())return say('NSFW is off. !nsfw to enable.');
 const f=CMD[key];
 if(f)once(900,()=>f(s,d.username||'somepony',raw.slice(cm.length+1).trim()));
 });
 
 $('<button class="btn btn-sm btn-default" type="button" title="Emotes">☺</button>').on('click',()=>$('#emotelistbtn').trigger('click')).prependTo('#videocontrols');
-let pn=Math.floor(Date.now()/864e5)%PONY.length;
-const im=$('<img id="pony-corner" alt="">').attr('src',PONY[pn]).appendTo('body');
-$('<button class="btn btn-sm btn-default" type="button">Next pony</button>').on('click',()=>{pn=(pn+1)%PONY.length;im.attr('src',PONY[pn])}).appendTo('#leftcontrols');
+
+let pn=Math.floor(Date.now()/864e5)%PONY.length,fails=0;
+const im=$('<img id="pony-corner" alt="">').appendTo('body');
+const showPony=i=>{pn=((i%PONY.length)+PONY.length)%PONY.length;im.attr('src',PONY[pn])};
+im.on('load',()=>{fails=0});
+im.on('error',()=>{if(fails++<PONY.length)showPony(pn+1)});
+showPony(pn);
+$('<button class="btn btn-sm btn-default" type="button">Next pony</button>').on('click',()=>showPony(pn+1)).appendTo('#leftcontrols');
 
 const uq=e=>{let w=null;$('#queue .qe_start').remove();$('#queue .queue_entry').each(function(){const li=$(this),x=(li.data('media')||{}).seconds||0;if(li.hasClass('queue_active'))w=x?Math.max(0,x-e):null;else if(w!==null){const t2=new Date(Date.now()+w*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('<span class="qe_start">').text('starts ~'+t2).appendTo(li);w=x?w+x:null}})};
 setInterval(()=>{const n=$('#currenttitle').text().replace('Currently Playing: ','');if(n&&n!=='Nothing Playing')document.title=n;if(window.PLAYER&&PLAYER.getTime)PLAYER.getTime(t2=>uq(Number(t2)||0))},5000);
