@@ -6,84 +6,67 @@
 (()=>{
 if($('#snow-btn').length)return;
 const on=(e,f)=>{if(window.socket&&socket.on)socket.on(e,f)};
-const D='https://derpicdn.net/img/view/',P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
-const PONY='2023/2/5/3040065 2018/7/21/1786032 2024/4/11/3341219'.split(' ').map(p=>D+p+'.gif').concat(`Aloe/stand_aloe_right.gif
-Angel/angel_stand_right.gif
-Apple Bloom/stand_right.gif
-Apple Fritter/applefritter_stand_right.gif
-Applejack/stand_aj_right.gif
-Archer/archer_stand_right.gif
-Beauty Brass/beauty_brass_stand_right.gif
-Berry Punch/stand_berry_right.gif
-Blossomforth/blossomforth_stand_right.gif
-Blues/blues_stand_right.gif
-Braeburn/stand_right.gif
-Caesar/stand_right.gif
-Caramel/caramel_stand_right.gif
-Cheerilee/stand_cheerilee_right.gif
-Cherry Berry/cherry_berry_stand_right.gif
-Cloudchaser/stand_cloudchaser_right.gif
-Coco Pommel/stand_coco_right.gif
-Daisy/daisy_stand_right.gif
-Davenport/stand_right.gif
-Derpy Hooves/derpy_stand_right.gif
-Diamond Mint/stand_right.gif
-Diamond Tiara/stand_right.gif
-Elsie/stand_right.gif
-Fluttershy/stand_fluttershy_right.gif
-Frederic Horseshoepin/fred_stand_right.gif
-Gummy/stand_gummy_right.gif
-Hoity-Toity/stand_right.gif
-Horte Cuisine/horte_cuisine_stand_right.gif
-Lemon Hearts/lemon_hearts_stand_right.gif
-Lightning Bolt/lightning_bolt_stand_right.gif
-Lily Longsocks/stand_right.gif
-Lotus/stand_lotus_right.gif
-Lyra/lyra_stand_right.gif
-Mayor Mare/stand_right.gif
-Minuette/colgate_stand_right.gif
-Nightmare Moon/stand_right.gif
-Octavia/octavia_stand_right.gif
-Opalescence/opal_stand_right.gif
-Pear Butter/pear-butter-stand-right.gif
-Pinkamena Diane Pie/stand_pinkamena_right.gif
-Pinkie Pie/stand_pinkiepie_right.gif
-Pipsqueak/stand_right.gif
-Pokey Pierce/stand_right.gif
-Princess Cadance/stand_right.gif
-Princess Cadance (Teenager)/stand_right.gif
-Princess Celestia/stand_right.gif
-Princess Celestia (Filly)/stand_right.gif
-Princess Luna (Filly)/stand_right.gif
-Princess Luna (Season 1)/stand_right.gif
-Rainbow Dash/stand_rainbow_right.gif
-Rainbow Dash (Filly)/stand_filly_dash_right.gif
-Rarity/stand_rarity_right.gif
-Rarity (Filly)/rarityfilly_stand_right.gif
-Roseluck/rose_stand_right.gif
-Royal Guard/royalguard_stand_right.gif
-Sheriff Silverstar/stand_right.gif
-Shining Armor/stand_right.gif
-Silver Spoon/stand_right.gif
-Silverspeed/silverspeed_stand_right.gif
-Sir Colton Vines/colton_stand_right.gif
-Snails/snails_stand_right.gif
-Snips/snips_stand_right.gif
-Sparkler/sparkler_stand_right.gif
-Spike/spike_stand_right.gif
-Spitfire/spitfire_stand_right.gif
-Stella/stand_right.gif
-Surprise/stand_surprise_right.gif
-Svengallop/stand_right.gif
-Sweetie Belle/stand_right.gif
-Trixie/stand_right.gif
-Twilight Sparkle/stand_twilight_right.gif
-Twilight Sparkle (Filly)/twilightfilly_stand_right.gif
-Twinkleshine/twinkleshine_stand_right.gif
-Uncle Orange/orange_stand_right.gif
-Violet/violet_stand_right.gif
-Winona/winona_stand_right.gif
-Zecora/stand_zecora_right.gif`.split('\n').map(p=>P+encodeURIComponent(p).replace(/%2F/g,'/')));
+const P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
+const CORNER=`Aloe|Aloe/stand_aloe_right.gif
+Angel|Angel/angel_stand_right.gif
+Apple Bloom|Apple Bloom/stand_right.gif
+Applejack|Applejack/stand_aj_right.gif
+Berry Punch|Berry Punch/stand_berry_right.gif
+Big Mac|Big Mac/stand_bigmac_right.gif
+Blossomforth|Blossomforth/blossomforth_stand_right.gif
+Braeburn|Braeburn/stand_right.gif
+Caramel|Caramel/caramel_stand_right.gif
+Cheerilee|Cheerilee/stand_cheerilee_right.gif
+Cherry Berry|Cherry Berry/cherry_berry_stand_right.gif
+Cloudchaser|Cloudchaser/stand_cloudchaser_right.gif
+Coco Pommel|Coco Pommel/stand_coco_right.gif
+Daisy|Daisy/daisy_stand_right.gif
+Derpy|Derpy Hooves/derpy_stand_right.gif
+Diamond Tiara|Diamond Tiara/stand_right.gif
+Discord|Discord/stand_right.gif
+Fluttershy|Fluttershy/stand_fluttershy_right.gif
+Frederic|Frederic Horseshoepin/fred_stand_right.gif
+Gummy|Gummy/stand_gummy_right.gif
+Hoity-Toity|Hoity-Toity/stand_right.gif
+Lemon Hearts|Lemon Hearts/lemon_hearts_stand_right.gif
+Lightning Bolt|Lightning Bolt/lightning_bolt_stand_right.gif
+Lotus|Lotus/stand_lotus_right.gif
+Lyra|Lyra/lyra_stand_right.gif
+Mayor Mare|Mayor Mare/stand_right.gif
+Minuette|Minuette/colgate_stand_right.gif
+Nightmare Moon|Nightmare Moon/stand_right.gif
+Octavia|Octavia/octavia_stand_right.gif
+Opalescence|Opalescence/opal_stand_right.gif
+Pear Butter|Pear Butter/pear-butter-stand-right.gif
+Pinkamena|Pinkamena Diane Pie/stand_pinkamena_right.gif
+Pinkie Pie|Pinkie Pie/stand_pinkiepie_right.gif
+Pipsqueak|Pipsqueak/stand_right.gif
+Princess Cadance|Princess Cadance/stand_right.gif
+Princess Celestia|Princess Celestia/stand_right.gif
+Princess Luna|Princess Luna (Season 1)/stand_right.gif
+Rainbow Dash|Rainbow Dash/stand_rainbow_right.gif
+Rarity|Rarity/stand_rarity_right.gif
+Roseluck|Roseluck/rose_stand_right.gif
+Royal Guard|Royal Guard/royalguard_stand_right.gif
+Sheriff Silverstar|Sheriff Silverstar/stand_right.gif
+Shining Armor|Shining Armor/stand_right.gif
+Silver Spoon|Silver Spoon/stand_right.gif
+Snails|Snails/snails_stand_right.gif
+Snips|Snips/snips_stand_right.gif
+Sparkler|Sparkler/sparkler_stand_right.gif
+Spike|Spike/spike_stand_right.gif
+Spitfire|Spitfire/spitfire_stand_right.gif
+Stella|Stella/stand_right.gif
+Sunset Shimmer|Sunset Shimmer/stand_right.gif
+Surprise|Surprise/stand_surprise_right.gif
+Sweetie Belle|Sweetie Belle/stand_right.gif
+Trixie|Trixie/stand_right.gif
+Twilight Sparkle|Twilight Sparkle/stand_twilight_right.gif
+Twinkleshine|Twinkleshine/twinkleshine_stand_right.gif
+Uncle Orange|Uncle Orange/orange_stand_right.gif
+Vinyl Scratch|Vinyl Scratch/stand_right.gif
+Winona|Winona/winona_stand_right.gif
+Zecora|Zecora/stand_zecora_right.gif`.split('\n').map(l=>{const i=l.indexOf('|');return{n:l.slice(0,i),g:P+encodeURIComponent(l.slice(i+1)).replace(/%2F/g,'/')}});
 
 const gl2=k=>{try{return localStorage.getItem(k)==='1'}catch(e){return 0}};
 const sl2=(k,o)=>{try{localStorage.setItem(k,o?'1':'0')}catch(e){}};
@@ -254,7 +237,7 @@ const TRIV=[
 ["What is Twilight Sparkle's special talent?","Magic."],
 ["What kind of animal does Fluttershy care for most?","All of them, but especially the shy ones."],
 ["Which pony is the fastest flyer in Equestria?","Rainbow Dash."],
-["What is Applejack's family farm called?","Sweet Apple Acres."],
+["Which pony is Applejack's family farm called?","Sweet Apple Acres."],
 ["Which princess raises the moon?","Princess Luna."],
 ["What does Rarity do for a living?","Fashion design. Carousel Boutique."],
 ["What is the town called?","Ponyville."],
@@ -561,13 +544,77 @@ if(f)once(900,()=>f(s,d.username||'somepony',raw.slice(cm.length+1).trim()));
 
 $('<button class="btn btn-sm btn-default" type="button" title="Emotes">☺</button>').on('click',()=>$('#emotelistbtn').trigger('click')).prependTo('#videocontrols');
 
-let pn=Math.floor(Date.now()/864e5)%PONY.length,fails=0;
-const im=$('<img id="pony-corner" alt="">').appendTo('body');
-const showPony=i=>{pn=((i%PONY.length)+PONY.length)%PONY.length;im.attr('src',PONY[pn])};
-im.on('load',()=>{fails=0});
-im.on('error',()=>{if(fails++<PONY.length)showPony(pn+1)});
-showPony(pn);
-$('<button class="btn btn-sm btn-default" type="button">Next pony</button>').on('click',()=>showPony(pn+1)).appendTo('#leftcontrols');
+/* ---- corner pony ---- */
+const gGet=k=>{try{return localStorage.getItem('pp-art-'+k)}catch(e){return null}};
+const gSet=(k,v)=>{try{localStorage.setItem('pp-art-'+k,v)}catch(e){}};
+const gPos=()=>{try{return JSON.parse(localStorage.getItem('pp-pos')||'null')}catch(e){return null}};
+const sPos=p=>{try{localStorage.setItem('pp-pos',JSON.stringify(p))}catch(e){}};
+let cur=null;
+
+const im=$('<img id="pony-corner" alt="" draggable="false">')
+  .css({cursor:'grab',touchAction:'none',userSelect:'none',zIndex:9000,position:'fixed'})
+  .appendTo('body');
+
+const clamp=(x,y,w,h)=>({
+  x:Math.min(Math.max(0,x),Math.max(0,innerWidth-w)),
+  y:Math.min(Math.max(0,y),Math.max(0,innerHeight-h))
+});
+const place=(x,y)=>{im.css({left:x+'px',top:y+'px',right:'auto',bottom:'auto'})};
+const rect=()=>im[0].getBoundingClientRect();
+const pin=()=>{const r=rect(),p=clamp(r.left,r.top,r.width,r.height);place(p.x,p.y);return p};
+
+const art=n=>{
+  const c=gGet(n);if(c){if(cur===n)im.attr('src',c);return}
+  fetch('https://derpibooru.org/api/v1/json/search/images?per_page=1&sf=score&filter_id='+F+'&q='+encodeURIComponent(n+',safe,pony'))
+    .then(r=>r.ok?r.json():null)
+    .then(j=>{
+      const h=j&&j.images&&j.images[0];if(!h||cur!==n)return;
+      const s=(h.representations&&(h.representations.large||h.representations.medium))||h.view_url;
+      if(!s)return;gSet(n,s);im.attr('src',s);
+    }).catch(()=>{});
+};
+const setPony=n=>{
+  const e=CORNER.filter(x=>x.n===n)[0];if(!e)return;
+  cur=n;im.attr('src',e.g);art(n);
+  try{localStorage.setItem('pp-corner',n)}catch(x){}
+  sel.val(n);
+};
+
+const sel=$('<select id="pony-pick" class="btn btn-sm btn-default" title="Corner pony">');
+CORNER.forEach(x=>$('<option>').val(x.n).text(x.n).appendTo(sel));
+sel.on('change',()=>setPony(sel.val())).appendTo('#leftcontrols');
+$('<button class="btn btn-sm btn-default" type="button">Next pony</button>')
+  .on('click',()=>setPony(CORNER[(CORNER.findIndex(x=>x.n===cur)+1)%CORNER.length].n))
+  .appendTo('#leftcontrols');
+
+/* drag */
+let drag=null;
+im.on('pointerdown',e=>{
+  if(e.button)return;
+  const r=rect();
+  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  im.css({cursor:'grabbing'});
+  try{im[0].setPointerCapture(e.pointerId)}catch(x){}
+  e.preventDefault();
+});
+$(document).on('pointermove',e=>{
+  if(!drag)return;
+  const r=rect(),p=clamp(e.clientX-drag.dx,e.clientY-drag.dy,r.width,r.height);
+  place(p.x,p.y);
+  e.preventDefault();
+});
+const drop=()=>{if(!drag)return;drag=null;im.css({cursor:'grab'});sPos(pin())};
+$(document).on('pointerup pointercancel',drop);
+im.on('dblclick',()=>{try{localStorage.removeItem('pp-pos')}catch(e){}
+  im.css({left:'',top:'',right:'',bottom:''});});
+$(window).on('resize',()=>{if(im[0].style.left)pin()});
+im.on('load',()=>{if(im[0].style.left)pin()});
+
+(()=>{
+  const p=gPos();if(p)place(p.x,p.y);
+  let s=null;try{s=localStorage.getItem('pp-corner')}catch(e){}
+  setPony(s&&CORNER.some(x=>x.n===s)?s:CORNER[Math.floor(Math.random()*CORNER.length)].n);
+})();
 
 const uq=e=>{let w=null;$('#queue .qe_start').remove();$('#queue .queue_entry').each(function(){const li=$(this),x=(li.data('media')||{}).seconds||0;if(li.hasClass('queue_active'))w=x?Math.max(0,x-e):null;else if(w!==null){const t2=new Date(Date.now()+w*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('<span class="qe_start">').text('starts ~'+t2).appendTo(li);w=x?w+x:null}})};
 setInterval(()=>{const n=$('#currenttitle').text().replace('Currently Playing: ','');if(n&&n!=='Nothing Playing')document.title=n;if(window.PLAYER&&PLAYER.getTime)PLAYER.getTime(t2=>uq(Number(t2)||0))},5000);
