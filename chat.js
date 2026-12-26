@@ -1,4 +1,4 @@
-/* chat.js v21 — pink.horse */
+/* chat.js v23 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -81,6 +81,44 @@ const TRU=['What is the most embarrassing thing in your browsing history right n
 const DARE=['Type with your eyes closed for the next 5 messages.','Post your most recent screenshot.','Change your name to a pony for an hour.','Send a compliment to someone you never talk to.','Say something nice about your least favourite episode.','Type the next 3 messages in all caps.','Post a photo of the nearest object to your left.','Do your best impression of a pony in text.','Tell us your worst pun.','Pick a random user and roast them gently.'];
 const HELP='commands: !bap [user] · !derpibooru <tags> · !pony <name> · !truth · !dare · !ppadmin · !ppreset';
 
+/* ---------- corner art (derpibooru, safe solo transparent, top scored) ---------- */
+const ARTK='pp-art';
+const ART={};
+let artBusy=false;
+const artLoad=()=>{
+try{
+const c=JSON.parse(ls(ARTK,'{}'));
+if(c&&c.t&&Date.now()-c.t<12096e5&&c.a&&typeof c.a==='object')return c.a;
+}catch(e){}
+return null;
+};
+const artSave=()=>lset(ARTK,JSON.stringify({t:Date.now(),a:ART}));
+const artUrl=n=>ART[n]||'';
+const artQuery=n=>'"'+n.toLowerCase()+'", solo, safe, "transparent background", -scat, -fart';
+function artOne(n){
+const u='https://derpibooru.org/api/v1/json/search/images?q='+encodeURIComponent(artQuery(n))+'&sf=score&sd=desc&per_page=1';
+return fetch(u).then(r=>r.ok?r.json():null).then(j=>{
+const o=j&&j.images&&j.images[0];
+if(!o)return null;
+const rep=o.representations||{};
+const src=rep.full||o.view_url||'';
+if(!src)return null;
+ART[n]=src;
+return src;
+}).catch(()=>null);
+}
+function artAll(done){
+if(artBusy)return;
+artBusy=true;
+let i=0;
+const step=()=>{
+if(i>=CLIST.length){artBusy=false;artSave();if(done)done();return}
+const n=CLIST[i++].n;
+artOne(n).then(()=>setTimeout(step,110));
+};
+step();
+}
+
 /* ---------- fx state ---------- */
 const FXK='pp-fx';
 const SATMAX=5000;
@@ -102,11 +140,37 @@ if(say(m)){recent.push(m);if(recent.length>12)recent.shift()}
 };
 const push=()=>{if(tmr)clearTimeout(tmr);tmr=setTimeout(sendNow,600)};
 
+/* ---------- who am I / am I staff ---------- */
+const myName=()=>{
+try{
+if(window.CLIENT){
+if(CLIENT.name)return String(CLIENT.name);
+if(CLIENT.username)return String(CLIENT.username);
+}
+}catch(e){}
+const me=$('#userlist .userlist_username.me, #userlist .userlist_you, #userlist .me').first();
+if(me.length)return me.text().trim();
+if(window.USERNAME)return String(window.USERNAME);
+return '';
+};
+const myRank=()=>{
+try{if(window.CLIENT&&typeof CLIENT.rank==='number')return CLIENT.rank}catch(e){}
+return null;
+};
 const amAdmin=()=>{
 if(ls('pp-force-admin','0')==='1')return true;
-try{if(window.CLIENT&&typeof CLIENT.rank==='number'&&CLIENT.rank>=2)return true}catch(e){}
-if($('#userlist .userlist_op, #userlist .userlist_owner, #userlist .userlist_admin').length)return true;
-return false;
+const r=myRank();
+if(r!==null)return r>=2;
+const me=myName().toLowerCase();
+if(!me)return false;
+let ok=false;
+$('#userlist .userlist_username').each(function(){
+if($(this).text().trim().toLowerCase()!==me)return;
+const host=$(this).closest('li, .userlist_entry, .userlist_user');
+const bag=((this.className||'')+' '+(host.attr('class')||'')).toLowerCase();
+if(/(^|[\s_-])(op|admin|owner|moderator|mod)([\s_-]|$)/.test(bag))ok=true;
+});
+return ok;
 };
 
 function clean(){
@@ -175,10 +239,11 @@ if(k&&(k in fx)&&!isNaN(n)){fx[k]=(k==='s')?Math.max(-100,Math.min(SATMAX,n)):n;
 if(any)paint(false);
 }
 
-/* ---------- derpibooru ---------- */
+/* ---------- derpibooru pulls ---------- */
 function MEDIA(o){
-const reps=(o.representations||[]).filter(r=>r&&r.url).sort((a,b)=>(b.width||0)-(a.width||0));
-const src=reps.length?reps[0].url:(o.view_url||o.image);
+const reps=(o.representations||{}).filter?[]:[];
+const st=[o.representations&&o.representations.large,o.representations&&o.representations.medium,o.representations&&o.representations.full].filter(Boolean);
+const src=st[0]||o.view_url||o.image||'';
 if(/\.(webm|mp4)/i.test(src))return '<video class="pp-db" src="'+src+'" controls loop muted autoplay playsinline></video>';
 return '<img class="pp-db" src="'+src+'" alt="">';
 }
@@ -199,10 +264,23 @@ else say('<details class="sp"><summary>'+r+' — click to reveal</summary>'+MEDI
 
 /* ---------- corner pony ---------- */
 let tok=0,sel=null;
+const have=()=>CLIST.filter(x=>artUrl(x.n));
+function fill(){
+const keep=have();
+if(!sel)return keep;
+sel.empty();
+keep.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
+return keep;
+}
 function setCorner(name){
 const i=CLIST.findIndex(x=>x.n.toLowerCase()===String(name).toLowerCase());
 if(i<0)return false;
 lset('pp-corner',CLIST[i].n);
+const a=artUrl(CLIST[i].n);
+if(a){
+$('#pp-corner').attr('src',a);
+return true;
+}
 const t=++tok;let k=0;
 const tryLoad=()=>{
 if(t!==tok)return;
@@ -217,8 +295,16 @@ return true;
 }
 function pick(a){
 const q=String(a||'').trim().toLowerCase();
+if(q==='refresh'){
+try{localStorage.removeItem(ARTK)}catch(e){}
+Object.keys(ART).forEach(k=>delete ART[k]);
+say('*rebuilding pony art…*');
+artAll(()=>{fill();say('*art rebuilt: '+have().length+' ponies*')});
+return;
+}
 if(!q){say('*usage: !pony <name>*');return}
-const hit=CLIST.find(x=>x.n.toLowerCase()===q)||CLIST.find(x=>x.n.toLowerCase().indexOf(q)>-1);
+const list=have().length?have():CLIST;
+const hit=list.find(x=>x.n.toLowerCase()===q)||list.find(x=>x.n.toLowerCase().indexOf(q)>-1);
 if(!hit){say('*no pony called '+esc(q)+'*');return}
 if(sel)sel.val(hit.n);
 setCorner(hit.n);
@@ -286,7 +372,6 @@ const bar=$('<div id="pp-bar">');
 const rack=$('<div id="pp-fx">');
 
 sel=$('<select id="pony-pick" title="Corner pony">');
-CLIST.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
 sel.on('change',function(){setCorner(this.value)});
 
 const cog=$('<button class="btn btn-sm" type="button" id="pp-cog" title="Effects">⚙</button>');
@@ -336,7 +421,13 @@ cog.on('click',function(){
 rack.toggleClass('open');
 cog.toggleClass('on',rack.hasClass('open'));
 });
-if(amAdmin()){rack.addClass('open');cog.addClass('on')}
+
+const gate=()=>{
+const a=amAdmin();
+cog.css('display',a?'':'none');
+if(!a){rack.removeClass('open');cog.removeClass('on')}
+};
+gate();
 
 const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pp-corner" alt="">'));
 
@@ -377,9 +468,27 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
 $('body').append(wrap);
+
+/* art: cached list if fresh, otherwise resolve every pony then drop the misses */
+const cached=artLoad();
+if(cached){
+Object.assign(ART,cached);
+const keep=fill();
 const saved=ls('pp-corner','');
-setCorner(saved&&CLIST.some(x=>x.n===saved)?saved:CLIST[Math.floor(Math.random()*CLIST.length)].n);
-if(sel.length&&$('#pp-corner').attr('src'))sel.val(ls('pp-corner',''));
+setCorner(keep.some(x=>x.n===saved)?saved:rnd(keep).n);
+}else{
+CLIST.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
+const saved=ls('pp-corner','');
+setCorner(saved&&CLIST.some(x=>x.n===saved)?saved:rnd(CLIST).n);
+artAll(()=>{
+const keep=fill();
+if(!keep.length)return;
+const cur=ls('pp-corner','');
+if(!keep.some(x=>x.n===cur))setCorner(rnd(keep).n);
+});
+}
+
+setInterval(gate,3000);
 }
 }catch(e){}
 })();
