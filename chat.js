@@ -1,4 +1,4 @@
-/* chat.js v8 */
+/* chat.js v9 */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer')||!document.getElementById('leftcontrols')||!document.getElementById('videocontrols'))return setTimeout(boot,100);
@@ -36,7 +36,7 @@ Lyra|Lyra/lyra_stand_right.gif
 Mayor Mare|Mayor Mare/stand_right.gif
 Minuette|Minuette/colgate_stand_right.gif
 Nightmare Moon|Nightmare Moon/stand_right.gif
-Octavia|Octavia/octavia_stand_right.gif
+Octavia|Octavia/stand_right.gif
 Opalescence|Opalescence/opal_stand_right.gif
 Pear Butter|Pear Butter/pear-butter-stand-right.gif
 Pinkamena|Pinkamena Diane Pie/stand_pinkamena_right.gif
@@ -155,6 +155,7 @@ Limestone Pie|Limestone Pie/stand_right.gif
 Scootaloo|Scootaloo/stand_right.gif
 Apple Bloom Filly|Apple Bloom/stand_right.gif
 Zipporwhill Filly|Zipporwhill/stand_right.gif`.split('\n').map(l=>{const i=l.indexOf('|');return{n:l.slice(0,i),g:P+encodeURIComponent(l.slice(i+1)).replace(/%2F/g,'/')}});
+CORNER.sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
 
 const bar=$('<div id="pp-bar">').css({
 position:'static',margin:'4px 0',display:'flex',gap:'4px',alignItems:'center',flexWrap:'wrap',
@@ -384,7 +385,7 @@ CMD.seen=(s,u,a)=>{if(!a)return say('Seen who?');const k=Object.keys(seenU).filt
 CMD.uptime=s=>say('Up '+Math.round((Date.now()-ld)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));say('Timer: '+n+'s.');setTimeout(()=>say(u+', your timer is up.'),n*1000)};
 CMD.reload=()=>location.reload();
-CMD.source=()=>say('chat.js v8 — hosted on jsDelivr.');
+CMD.source=()=>say('chat.js v9 — hosted on jsDelivr.');
 
 on('chatMsg',d=>{
 let raw;try{raw=$('<div>').html(d.msg).text().trim()}catch(e){return}
@@ -418,31 +419,30 @@ const place=(x,y)=>{wrap.css({left:x+'px',top:y+'px',bottom:'auto',right:'auto'}
 const pin=()=>{const r=wrap[0].getBoundingClientRect(),p=clamp(r.left,r.top,r.width,r.height);place(p.x,p.y);return p};
 const home=()=>{place(10,innerHeight-(wrap[0].offsetHeight||120)-10);sPos(null)};
 
+const sel=$('<select id="pony-pick" title="Corner pony">').css({
+font:'700 12px "Baloo 2",sans-serif',padding:'3px 6px',width:'140px',maxWidth:'140px',height:'30px',
+color:'#fff',background:'#3b2668',border:'1px solid #6d4aa8',borderRadius:'4px',cursor:'pointer'
+});
+CORNER.forEach(x=>$('<option>').val(x.n).text(x.n).appendTo(sel));
+bar.append(sel);
+
 const setPony=n=>{
 const e=CORNER.filter(x=>x.n===n)[0];if(!e)return;
 cur=n;im.attr('src',e.g);
 try{localStorage.setItem('pp-corner',n)}catch(x){}
-if(sel&&sel[0]&&sel[0].value!==n)sel[0].value=n;
+if(sel[0]&&sel[0].value!==n)sel[0].value=n;
 };
-
-const sel=$('<select id="pony-pick" title="Corner pony">').css({
-font:'inherit',padding:'2px 4px',borderRadius:'4px',border:'1px solid #888',
-background:'#fff',color:'#222',maxWidth:'130px'
-});
-CORNER.forEach(x=>$('<option>').val(x.n).text(x.n).appendTo(sel));
 sel.on('change',function(){setPony(this.value)});
-bar.append(sel);
 
 const p0=gPos();if(p0)place(p0.x,p0.y);else home();
-setPony(localStorage.getItem('pp-corner')||CORNER[pk('pony',CORNER.length)].n);
-if(!localStorage.getItem('pp-corner'))setPony(CORNER[0].n);
+setPony(localStorage.getItem('pp-corner')||CORNER[0].n);
 
 let drag=null;
 wrap.on('pointerdown',e=>{
 if(e.button)return;
 const d=dims(),r=wrap[0].getBoundingClientRect();
 drag={dx:e.clientX-r.left,dy:e.clientY-r.top,w:d.w,h:d.h};
-wrap.css({cursor:'grabbing',filter:'drop-shadow(0 0 14px #ff8ae2)'});
+wrap.addClass('dragging');
 try{wrap[0].setPointerCapture(e.pointerId)}catch(x){}
 });
 wrap.on('pointermove',e=>{
@@ -455,7 +455,7 @@ if(!drag)return;
 const r=wrap[0].getBoundingClientRect();
 sPos({x:Math.round(r.left),y:Math.round(r.top)});
 drag=null;
-wrap.css({cursor:'grab',filter:'drop-shadow(0 0 8px rgba(255,120,220,.7))'});
+wrap.removeClass('dragging');
 };
 wrap.on('pointerup',end);
 wrap.on('pointercancel',end);
@@ -464,12 +464,9 @@ $(window).on('resize',()=>{if(!drag)pin()});
 
 /* ---- admin: deep fry ---- */
 const amAdmin=()=>{
-const me=$('#userlist .userlist_username.me, #userlist .userlist_you').first().text().trim();
-if(!me)return false;
-return $('#userlist li, #userlist div').filter(function(){
-const c=''+(this.className||'');
-return /(^|[\s_-])(op|admin|owner)([\s_-]|$)/i.test(c)&&$(this).text().toLowerCase().indexOf(me.toLowerCase())>-1;
-}).length>0;
+if(localStorage.getItem('pp-force-admin')==='1')return true;
+if(window.CLIENT&&typeof CLIENT.rank==='number')return CLIENT.rank>=2;
+return $('#userlist .userlist_op').length>0;
 };
 const SATK='pp-sat';
 const satSet=v=>{
@@ -481,16 +478,16 @@ const i=$('#pp-sat');if(i.length&&+i.val()!==v)i.val(v);
 $('#pp-sat-lb').text('×'+v.toFixed(1));
 };
 const adminBtn=$('<button class="btn btn-sm btn-default" id="pp-admin" type="button" title="Admin">⚙</button>');
-const satWrap=$('<span id="pp-sat-wrap">').css({display:'none',gap:'4px',alignItems:'center'})
-.append($('<input id="pp-sat" type="number" min="1" max="40" step="0.5" value="1">').css({width:'54px',font:'inherit',padding:'2px 3px',borderRadius:'4px',border:'1px solid #888'}))
-.append($('<span id="pp-sat-lb">').text('×1.0').css({font:'700 11px sans-serif',opacity:.85}))
+const satWrap=$('<span id="pp-sat-wrap">')
+.append($('<input id="pp-sat" type="number" min="1" max="40" step="0.5" value="1">'))
+.append($('<span id="pp-sat-lb">').text('×1.0'))
 .append($('<button class="btn btn-sm btn-default" type="button" title="Reset saturation">↺</button>').on('click',()=>satSet(1)));
 adminBtn.on('click',()=>satWrap.css('display',satWrap.css('display')==='none'?'inline-flex':'none'));
 bar.append(adminBtn,satWrap);
 $('#pp-sat').on('input change',function(){satSet(this.value)});
 satSet(localStorage.getItem(SATK)||1);
-if(!amAdmin()&&localStorage.getItem('pp-force-admin')!=='1')adminBtn.hide();
-setInterval(()=>{adminBtn.css('display',amAdmin()||localStorage.getItem('pp-force-admin')==='1'?'':'none')},4000);
+const gate=()=>adminBtn.css('display',amAdmin()?'':'none');
+gate();setInterval(gate,4000);
 
 /* ---- park the bar next to Emote List, and keep it there ---- */
 const park=()=>{
