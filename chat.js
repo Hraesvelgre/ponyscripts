@@ -1,4 +1,4 @@
-/* chat.js v10 */
+/* chat.js v12 */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -315,7 +315,7 @@ const burst=(n,m)=>{for(let i=0;i<n;i++)setTimeout(()=>pt2('spark','✦',{left:M
 let race=null;
 
 const CMD={};
-const HELP='Core: !help !cmds !pone !lewd !derpibooru | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !boop !bap !whack !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !tarot !haiku | Fx: !party | Admin: ⚙ saturation';
+const HELP='Core: !help !cmds !pone !lewd !derpibooru | Games: !roll !dice !coin !pick !8ball !rate !compat !slots !gamble !bits !daily !trivia !derby !bet | Social: !ship !spin !boop !bap !whack !hug !truth !dare !wyr !quote !addquote !seen | Fortune: !fortune !tarot !haiku | Fx: !party | Admin: ⚙ effects';
 
 CMD.help=s=>say(HELP);
 CMD.commands=s=>CMD.help(s);
@@ -399,12 +399,16 @@ CMD.seen=(s,u,a)=>{if(!a)return say('Seen who?');const k=Object.keys(seenU).filt
 CMD.uptime=s=>say('Up '+Math.round((Date.now()-ld)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));say('Timer: '+n+'s.');setTimeout(()=>say(u+', your timer is up.'),n*1000)};
 CMD.reload=()=>location.reload();
-CMD.source=()=>say('chat.js v10 — hosted on jsDelivr.');
+CMD.source=()=>say('chat.js v12 — hosted on jsDelivr.');
+
+/* hook the admin module installs into the chat handler */
+let applyRemote=null;
 
 on('chatMsg',d=>{
 let raw;try{raw=$('<div>').html(d.msg).text().trim()}catch(e){return}
 if(d.username)seenU[d.username]=Date.now();
 if(Date.now()-ld<5000)return;
+if(applyRemote&&raw.indexOf('⚙fx ')==0){applyRemote(raw);return}
 const low=raw.toLowerCase(),cm=low.split(' ')[0],s=(d.time||'')+(d.username||'')+low;
 if(cm[0]!=='!')return;
 const f=CMD[cm.slice(1)];
@@ -512,31 +516,118 @@ wrap[0].addEventListener('dblclick',home);
 $(window).on('resize',()=>{if(!drag){const r=wrap[0].getBoundingClientRect();const p=clamp(r.left,r.top,r.width,r.height);moveTo(p.x,p.y)}});
 }catch(e){try{console.warn('pp pony',e)}catch(x){}}
 
-/* ---- admin: deep fry ---- */
+/* ---- admin: broadcast effects rack ---- */
 try{
 const amAdmin=()=>{
 if(localStorage.getItem('pp-force-admin')==='1')return true;
 if(window.CLIENT&&typeof CLIENT.rank==='number')return CLIENT.rank>=2;
 return $('#userlist .userlist_op').length>0;
 };
-const SATK='pp-sat';
-const satSet=v=>{
-v=Math.max(1,Math.min(40,Number(v)||1));
-try{localStorage.setItem(SATK,v)}catch(e){}
-document.documentElement.style.filter=v>1
-?'saturate('+v+') contrast('+(1+Math.min(.6,(v-1)*.05)).toFixed(2)+')':'';
-const i=$('#pp-sat');if(i.length&&+i.val()!==v)i.val(v);
-$('#pp-sat-lb').text('×'+v.toFixed(1));
+
+const MARK='⚙fx ';
+const FXK='pp-fx';
+const DEF={sat:1,hue:0,bri:1,inv:0,gray:0,sep:0,blur:0,flip:0,flipY:0,spin:0,wob:0,rainbow:0,scan:0};
+const KEY={sat:'s',hue:'h',bri:'b',inv:'i',gray:'g',sep:'e',blur:'u',flip:'x',flipY:'y',spin:'p',wob:'w',rainbow:'r',scan:'c'};
+let fx=Object.assign({},DEF);
+try{Object.assign(fx,JSON.parse(localStorage.getItem(FXK)||'{}'))}catch(e){}
+
+const fxWrap=$('<div id="pp-fx">');
+const adminBtn=$('<button class="btn btn-sm btn-default" id="pp-admin" type="button" title="Admin effects">⚙</button>');
+adminBtn.on('click',()=>fxWrap.css('display',fxWrap.css('display')==='none'?'flex':'none'));
+bar.append(adminBtn,fxWrap);
+
+const enc=()=>Object.keys(KEY).filter(k=>fx[k]!==DEF[k]).map(k=>KEY[k]+'='+fx[k]).join(' ');
+const dec=t=>{const o=Object.assign({},DEF);
+t.split(/\s+/).forEach(p=>{
+const i=p.indexOf('=');if(i<1)return;
+const k=Object.keys(KEY).filter(x=>KEY[x]===p.slice(0,i))[0];
+if(k)o[k]=Number(p.slice(i+1))||0;
+});
+return o;
 };
-const adminBtn=$('<button class="btn btn-sm btn-default" id="pp-admin" type="button" title="Admin">⚙</button>');
-const satWrap=$('<span id="pp-sat-wrap">')
-.append($('<input id="pp-sat" type="number" min="1" max="40" step="0.5" value="1">'))
-.append($('<span id="pp-sat-lb">').text('×1.0'))
-.append($('<button class="btn btn-sm btn-default" type="button" title="Reset saturation">↺</button>').on('click',()=>satSet(1)));
-adminBtn.on('click',()=>satWrap.css('display',satWrap.css('display')==='none'?'inline-flex':'none'));
-bar.append(adminBtn,satWrap);
-$('#pp-sat').on('input change',function(){satSet(this.value)});
-satSet(localStorage.getItem(SATK)||1);
+
+const paint=()=>{
+const r=document.documentElement,b=document.body;
+const f=[];
+if(fx.sat!==1)f.push('saturate('+fx.sat+')');
+if(fx.hue)f.push('hue-rotate('+fx.hue+'deg)');
+if(fx.bri!==1)f.push('brightness('+fx.bri+')');
+if(fx.inv)f.push('invert(1)');
+if(fx.blur)f.push('blur('+fx.blur+'px)');
+if(fx.gray)f.push('grayscale(1)');
+if(fx.sep)f.push('sepia(1)');
+r.style.filter=f.join(' ')||'';
+const t=[];
+if(fx.flip)t.push('scaleX(-1)');
+if(fx.flipY)t.push('scaleY(-1)');
+b.style.transform=t.join(' ')||'';
+r.classList.toggle('fx-spin',!!fx.spin);
+b.classList.toggle('fx-wobble',!!fx.wob);
+b.classList.toggle('fx-rainbow',!!fx.rainbow);
+b.classList.toggle('fx-scan',!!fx.scan);
+try{localStorage.setItem(FXK,JSON.stringify(fx))}catch(e){}
+const i=$('#pp-sat');if(i.length&&+i.val()!==fx.sat)i.val(fx.sat);
+$('#pp-sat-lb').text('×'+fx.sat.toFixed(1));
+fxWrap.find('[data-k]').each(function(){$(this).toggleClass('on',!!fx[$(this).attr('data-k')])});
+};
+
+let sendT=null;
+const push=()=>{
+if(!amAdmin()||!window.socket)return;
+clearTimeout(sendT);
+sendT=setTimeout(()=>{try{socket.emit('chatMsg',{msg:MARK+enc()})}catch(e){}},420);
+};
+
+const applyFx=local=>{paint();if(local)push()};
+
+applyRemote=raw=>{
+fx=dec(raw.slice(MARK.length));
+paint();
+setTimeout(()=>{
+$('#messagebuffer').children().filter(function(){return $(this).text().trim()===raw}).last().remove();
+},90);
+};
+
+const mk=(label,title,fn,key)=>{
+const b=$('<button class="btn btn-sm btn-default" type="button">').attr('title',title).text(label);
+if(key)b.attr('data-k',key);
+b.on('click',fn);
+fxWrap.append(b);
+return b;
+};
+const tog=(label,title,key,val)=>mk(label,title,()=>{fx[key]=fx[key]?0:(val||1);applyFx(1)},key);
+const step=(label,title,key,d,min,max)=>mk(label,title,()=>{fx[key]=Math.min(max,Math.max(min,+(fx[key]+d).toFixed(2)));applyFx(1)});
+
+const satRow=$('<div id="pp-sat-row">').appendTo(fxWrap);
+satRow.append($('<span>').text('Sat').css({font:'700 11px sans-serif',color:'#ffb3e6'}));
+satRow.append($('<input id="pp-sat" type="number" min="1" max="40" step="0.5" value="1">').on('input change',function(){
+fx.sat=Math.max(1,Math.min(40,Number(this.value)||1));applyFx(1);
+}));
+satRow.append($('<span id="pp-sat-lb">').text('×1.0'));
+satRow.append($('<button class="btn btn-sm btn-default" type="button" title="Re-send current effects">📣</button>').on('click',()=>{
+clearTimeout(sendT);push();
+}));
+satRow.append($('<button class="btn btn-sm btn-default" type="button" title="Reset everything">↺ reset all</button>').on('click',()=>{
+fx=Object.assign({},DEF);applyFx(1);try{localStorage.removeItem(FXK)}catch(e){}
+}));
+
+mk('🔥','Deep fry',()=>{fx.sat=Math.min(40,Math.max(4,fx.sat*2));fx.hue+=15;applyFx(1)});
+step('◀','Hue back','hue',-30,-360,360);
+step('▶','Hue forward','hue',30,-360,360);
+step('☀−','Darker','bri',-.15,.2,3);
+step('☀+','Brighter','bri',.15,.2,3);
+tog('◐','Invert','inv');
+tog('◻','Grayscale','gray');
+tog('🟤','Sepia','sep');
+tog('🌫','Blur','blur',3);
+tog('⇄','Flip horizontally','flip');
+tog('⇅','Flip vertically','flipY');
+tog('🌀','Slow spin','spin');
+tog('🎐','Wobble','wob');
+tog('🌈','Rainbow cycle','rainbow');
+tog('📺','CRT scanlines','scan');
+
+paint();
 const gate=()=>adminBtn.css('display',amAdmin()?'':'none');
 gate();setInterval(gate,4000);
 }catch(e){try{console.warn('pp admin',e)}catch(x){}}
