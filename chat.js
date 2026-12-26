@@ -1,4 +1,4 @@
-/* chat.js v20 — pink.horse */
+/* chat.js v21 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -336,11 +336,10 @@ cog.on('click',function(){
 rack.toggleClass('open');
 cog.toggleClass('on',rack.hasClass('open'));
 });
-if(amAdmin()){rack.addClass('open');cog.addClass('on')}else{cog.hide();panic.hide()}
+if(amAdmin()){rack.addClass('open');cog.addClass('on')}
 
 const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pp-corner" alt="">'));
 
-/* keep bar and rack together, immediately right of Emote List */
 const dock=()=>{
 const lc=document.getElementById('leftcontrols');
 if(!lc)return false;
@@ -381,11 +380,6 @@ $('body').append(wrap);
 const saved=ls('pp-corner','');
 setCorner(saved&&CLIST.some(x=>x.n===saved)?saved:CLIST[Math.floor(Math.random()*CLIST.length)].n);
 if(sel.length&&$('#pp-corner').attr('src'))sel.val(ls('pp-corner',''));
-
-setInterval(()=>{
-if(!amAdmin())return;
-cog.css('display','');panic.css('display','');
-},4000);
 }
 }catch(e){}
 })();
