@@ -51,15 +51,18 @@ border:1px solid var(--grape,#7b4ea8);border-radius:4px;outline:none;
 #pp-presets .btn{flex:1}
 
 #pp-panic{
-position:fixed;top:8px;right:8px;z-index:2147483601;
-display:none;align-items:center;gap:3px;
-font:700 11px 'Baloo 2',system-ui,sans-serif;
-padding:5px 9px;border-radius:6px;cursor:pointer;
-background:#8e1b3a;color:#fff;border:1px solid var(--pink,#ff7ad9);
-box-shadow:0 2px 12px rgba(0,0,0,.75);
+position:fixed;top:8px;right:8px;z-index:2147483647;
+display:block;font:700 12px 'Baloo 2',system-ui,sans-serif;
+padding:6px 10px;border-radius:6px;cursor:pointer;
+background:#b3244b;color:#fff;border:1px solid var(--pink,#ffb3e6);
+box-shadow:0 2px 12px rgba(0,0,0,.8);
 }
-#pp-panic:hover{background:#b3244b;box-shadow:0 0 14px var(--pink,#ff7ad9)}
-#pp-panic:active{background:var(--pink,#ff7ad9);color:#0b0718}
+#pp-panic:hover{background:#d62b5c;box-shadow:0 0 16px var(--pink,#ffb3e6)}
+#pp-panic:active{background:var(--pink,#ffb3e6);color:#0b0718}
+
+/* if the page itself has to spin, counter-rotate the toolbar so it stays upright */
+body.fx-spin-page #pp-bar{animation:pp-spin 8s linear infinite reverse}
+body.fx-wob-page #pp-bar{animation:pp-wob 1.4s ease-in-out infinite reverse}
 
 #pp-corner-wrap{position:fixed;left:8px;bottom:8px;z-index:2147482000;cursor:grab;touch-action:none;user-select:none}
 #pp-corner-wrap:active{cursor:grabbing}
@@ -70,8 +73,7 @@ details.sp{margin:2px 0}
 details.sp>summary{cursor:pointer;font-size:11px;opacity:.8;color:var(--lilac,#c9a6f0)}
 details.sp[open]>summary{opacity:.55}
 
-/* spin and wobble target the video, not the whole page */
-#videowrapper.fx-spin,#mainpage.fx-spin{animation:pp-spin 6s linear infinite;transform-origin:center center}
+#videowrapper.fx-spin,#mainpage.fx-spin{animation:pp-spin 8s linear infinite;transform-origin:center center}
 #videowrapper.fx-wobble,#mainpage.fx-wobble{animation:pp-wob 1.4s ease-in-out infinite;transform-origin:center center}
 #mainpage.fx-scan::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483600;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
 @keyframes pp-spin{to{transform:rotate(360deg)}}
@@ -80,5 +82,4 @@ details.sp[open]>summary{opacity:.55}
 @media (max-width:768px){
 #pp-corner{width:88px;height:88px}
 #pony-pick{width:104px}
-#pp-panic{top:auto;bottom:8px;right:8px}
 }
