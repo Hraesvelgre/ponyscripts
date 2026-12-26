@@ -1,4 +1,4 @@
-/* chat.js v14 — pink.horse */
+/* chat.js v15 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -7,7 +7,7 @@ if(window.__pp)return; window.__pp=1;
 /* ---------- helpers ---------- */
 let lastSent='';
 const on=(e,f)=>{if(window.socket&&socket.on)socket.on(e,f)};
-const say=m=>{if(m&&m!==lastSent){lastSent=m;socket.emit('chatMsg',{msg:m})}};
+const say=m=>{if(!m||m===lastSent)return false;lastSent=m;socket.emit('chatMsg',{msg:m});return true};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
 const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -81,11 +81,16 @@ const HELP='commands: !bap [user] · !derpibooru <tags> · !pony <name> · !trut
 const FXK='pp-fx';
 const DEF={h:0,b:100,i:0,g:0,se:0,bl:0,s:100,fx:1,fy:1,spin:0,wob:0,rb:0,scan:0};
 const fx=Object.assign({},DEF);
-try{const s=JSON.parse(ls(FXK,'{}'));Object.keys(DEF).forEach(k=>{if(typeof s[k]==='number')fx[k]=s[k]})}catch(e){}
+try{const s=JSON.parse(ls(FXK,'{}'));Object.keys(DEF).forEach(k=>{if(typeof s[k]==='number'&&!isNaN(s[k]))fx[k]=s[k]})}catch(e){}
 let tmr=0;
-const serialize=()=>Object.keys(DEF).filter(k=>fx[k]!==DEF[k]).map(k=>k+'='+fx[k]).join(' ');
-const sendNow=()=>{if(tmr){clearTimeout(tmr);tmr=0}say('⚙fx '+serialize())};
-const push=()=>{if(tmr)clearTimeout(tmr);tmr=setTimeout(sendNow,420)};
+const recent=[];
+const serialize=()=>Object.keys(DEF).filter(k=>fx[k]!==DEF[k]).map(k=>k+':'+fx[k]).join(',');
+const sendNow=()=>{
+if(tmr){clearTimeout(tmr);tmr=0}
+const m='!fx|'+(serialize()||'r');
+if(say(m)){recent.push(m);if(recent.length>12)recent.shift()}
+};
+const push=()=>{if(tmr)clearTimeout(tmr);tmr=setTimeout(sendNow,600)};
 
 const amAdmin=()=>{
 if(ls('pp-force-admin','0')==='1')return true;
@@ -110,8 +115,13 @@ document.documentElement.classList.toggle('fx-wobble',!!fx.wob);
 document.documentElement.classList.toggle('fx-rainbow',!!fx.rb);
 document.documentElement.classList.toggle('fx-scan',!!fx.scan);
 lset(FXK,JSON.stringify(fx));
-const $s=$('#pp-sat'); if($s.length){$s.val(fx.s);$('#pp-sat-lb').text(fx.s<0?fx.s+'%':'×'+(fx.s/100).toFixed(2))}
-$('[data-k]').each(function(){const k=$(this).data('k');if(k==='fx'||k==='fy')$(this).toggleClass('on',fx[k]<0);else $(this).toggleClass('on',!!fx[k])});
+const $s=$('#pp-sat');
+if($s.length){$s.val(fx.s);$('#pp-sat-lb').text(fx.s<0?fx.s+'%':'×'+(fx.s/100).toFixed(2))}
+$('[data-k]').each(function(){
+const k=$(this).data('k');
+if(k==='fx'||k==='fy')$(this).toggleClass('on',fx[k]<0);
+else $(this).toggleClass('on',!!fx[k]);
+});
 if(broad!==false)push();
 }
 
@@ -121,15 +131,17 @@ paint(false);
 if(broad!==false)sendNow();
 }
 
-function applyRemote(raw){
-let b=raw.replace(/^⚙fx/,'').replace(/^[\s:|]+/,'').trim();
-if(!b||b==='r'){resetFx(false);return}
-b.split(/[\s,]+/).forEach(p=>{
-const q=p.split('='); if(!q[0])return;
+function applyRemote(body){
+body=String(body||'').replace(/^[\s:|]+/,'').trim();
+if(!body||body==='r'){resetFx(false);return}
+let any=false;
+body.split(',').forEach(p=>{
+const q=p.split(':');
+const k=(q[0]||'').trim();
 const n=Number(q[1]);
-if(!isNaN(n)&&q[0] in fx)fx[q[0]]=n;
+if(k&&(k in fx)&&!isNaN(n)){fx[k]=n;any=true}
 });
-paint(false);
+if(any)paint(false);
 }
 
 /* ---------- derpibooru ---------- */
@@ -160,7 +172,7 @@ function setCorner(name){
 const i=CLIST.findIndex(x=>x.n.toLowerCase()===String(name).toLowerCase());
 if(i<0)return false;
 lset('pp-corner',CLIST[i].n);
-const t=++tok; let k=0;
+const t=++tok;let k=0;
 const tryLoad=()=>{
 if(t!==tok)return;
 const e=CLIST[(i+k)%CLIST.length];
@@ -186,11 +198,14 @@ function cmdBap(a){
 const u=String(a||'').trim();
 say(rnd(BAP).replace('{u}',u?esc(u):'everyone'));
 }
-function cmdAdmin(){lset('pp-force-admin',ls('pp-force-admin','0')==='1'?'0':'1');location.reload()}
+function cmdAdmin(){
+lset('pp-force-admin',ls('pp-force-admin','0')==='1'?'0':'1');
+location.reload();
+}
 
 const CMDS={
 bap:cmdBap,
-derpibooru:pull, db:pull,
+derpibooru:pull,db:pull,
 pony:pick,
 truth:()=>say('**Truth:** '+rnd(TRU)),
 dare:()=>say('**Dare:** '+rnd(DARE)),
@@ -198,16 +213,23 @@ help:()=>say(HELP),
 ppadmin:cmdAdmin
 };
 
-/* ---------- chat handler (registered early) ---------- */
+/* ---------- chat handler ---------- */
 on('chatMsg',d=>{
 if(!d||typeof d.msg!=='string')return;
-if(d.msg===lastSent)return;
-if(d.msg.indexOf('⚙fx')===0){applyRemote(d.msg);return}
-if(d.msg.charAt(0)!=='!')return;
-const m=d.msg.slice(1).match(/^(\S+)\s*([\s\S]*)$/);
-if(!m)return;
-const f=CMDS[m[1].toLowerCase()];
-if(f)try{f(m[2])}catch(e){}
+const m=d.msg;
+if(m.indexOf('!fx')===0){
+const body=m.slice(3);
+if(d.msgid)setTimeout(()=>{try{socket.emit('chatDelete',{id:d.msgid})}catch(e){}},300);
+const i=recent.indexOf(m);
+if(i>-1){recent.splice(i,1);return}
+applyRemote(body);
+return;
+}
+if(m.charAt(0)!=='!')return;
+const c=m.slice(1).match(/^(\S+)\s*([\s\S]*)$/);
+if(!c)return;
+const f=CMDS[c[1].toLowerCase()];
+if(f)try{f(c[2])}catch(e){}
 });
 paint(false);
 
@@ -241,7 +263,10 @@ step('+','Hue up','h',15,-180,180),
 step('☀−','Darker','b',-10,20,200),
 step('☀+','Brighter','b',10,20,200),
 $('<div id="pp-sat-wrap">').append(
-$('<input id="pp-sat" type="range" min="-100" max="200" step="5" title="Saturation — negative desaturates">').on('input change',function(){fx.s=Math.max(-100,Math.min(200,Number(this.value)||0));paint()}),
+$('<input id="pp-sat" type="range" min="-100" max="200" step="5" title="Saturation — negative desaturates">').on('input change',function(){
+fx.s=Math.max(-100,Math.min(200,Number(this.value)||0));
+paint();
+}),
 $('<span id="pp-sat-lb">×1.00</span>')
 ),
 mk('◐','Invert','i'),mk('◑','Grayscale','g'),mk('🜂','Sepia','se'),mk('❋','Blur','bl'),
@@ -249,9 +274,12 @@ mk('⇄','Flip horizontal','fx'),mk('⇅','Flip vertical','fy'),
 mk('↻','Spin','spin'),mk('〜','Wobble','wob'),mk('🌈','Rainbow','rb'),mk('▤','CRT scanlines','scan')
 );
 $('<button class="btn btn-sm wide" type="button">Reset all</button>').on('click',()=>resetFx()).appendTo(rack);
-cog.on('click',()=>rack.toggleClass('open'));
+cog.on('click',function(){
+rack.toggleClass('open');
+cog.toggleClass('on',rack.hasClass('open'));
+});
 bar.append(cog,rack);
-if(!amAdmin())cog.hide();
+if(amAdmin()){rack.addClass('open');cog.addClass('on')}else cog.hide();
 
 const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pp-corner" alt="">'));
 
@@ -268,7 +296,6 @@ return true;
 if(!dock())bar.css({position:'fixed',left:'8px',bottom:'150px',width:'210px',zIndex:2147483000});
 setInterval(dock,800);
 
-/* drag */
 let dg=false,ox=0,oy=0;
 try{const p=JSON.parse(ls('pp-pos',''));if(p&&typeof p.x==='number')wrap.css({left:p.x+'px',top:p.y+'px',bottom:'auto'})}catch(e){}
 wrap.on('mousedown touchstart',function(ev){
@@ -283,7 +310,8 @@ const p=ev.touches?ev.touches[0]:ev;
 wrap.css({left:(p.clientX-ox)+'px',top:(p.clientY-oy)+'px',bottom:'auto'});
 });
 $(document).on('mouseup touchend',function(){
-if(!dg)return;dg=false;
+if(!dg)return;
+dg=false;
 const r=wrap[0].getBoundingClientRect();
 lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
