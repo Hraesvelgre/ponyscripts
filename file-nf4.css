@@ -1,3 +1,9 @@
+body {
+  background: #000 url("https://resources.pink.horse/images/backgrounds/thebestpony.webp") center / cover no-repeat fixed !important;
+  color: #eee;
+  font-family: 'Baloo 2', system-ui, sans-serif;
+}
+
 /* ===== pony script (chat.js) ===== */
 #pp-bar{
 display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;
@@ -41,10 +47,10 @@ details.sp{margin:2px 0}
 details.sp>summary{cursor:pointer;font-size:11px;opacity:.8;color:var(--lilac,#c9a6f0)}
 details.sp[open]>summary{opacity:.55}
 
-body.fx-spin{animation:pp-spin 6s linear infinite}
-body.fx-wobble{animation:pp-wob 1.4s ease-in-out infinite}
-body.fx-rainbow{animation:pp-rb 5s linear infinite}
-body.fx-scan::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483600;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
+#mainpage.fx-spin{animation:pp-spin 6s linear infinite}
+#mainpage.fx-wobble{animation:pp-wob 1.4s ease-in-out infinite}
+#mainpage.fx-rainbow{animation:pp-rb 5s linear infinite}
+#mainpage.fx-scan::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147483600;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px)}
 @keyframes pp-spin{to{transform:rotate(360deg)}}
 @keyframes pp-wob{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
 @keyframes pp-rb{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(360deg)}}
