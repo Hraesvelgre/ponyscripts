@@ -1,4 +1,4 @@
-/* chat.js v23 — pink.horse */
+/* chat.js v24 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -154,15 +154,21 @@ if(window.USERNAME)return String(window.USERNAME);
 return '';
 };
 const myRank=()=>{
-try{if(window.CLIENT&&typeof CLIENT.rank==='number')return CLIENT.rank}catch(e){}
+try{
+if(window.CLIENT&&CLIENT.rank!==undefined&&CLIENT.rank!==null){
+const n=Number(CLIENT.rank);
+if(!isNaN(n))return n;
+}
+}catch(e){}
 return null;
 };
+/* strict: a readable rank always decides. The localStorage override only
+   gets a say when rank and the userlist both fail to identify anybody. */
 const amAdmin=()=>{
-if(ls('pp-force-admin','0')==='1')return true;
 const r=myRank();
 if(r!==null)return r>=2;
 const me=myName().toLowerCase();
-if(!me)return false;
+if(me){
 let ok=false;
 $('#userlist .userlist_username').each(function(){
 if($(this).text().trim().toLowerCase()!==me)return;
@@ -170,7 +176,10 @@ const host=$(this).closest('li, .userlist_entry, .userlist_user');
 const bag=((this.className||'')+' '+(host.attr('class')||'')).toLowerCase();
 if(/(^|[\s_-])(op|admin|owner|moderator|mod)([\s_-]|$)/.test(bag))ok=true;
 });
-return ok;
+if(ok)return true;
+if(me)return false;
+}
+return ls('pp-force-admin','0')==='1';
 };
 
 function clean(){
@@ -241,8 +250,8 @@ if(any)paint(false);
 
 /* ---------- derpibooru pulls ---------- */
 function MEDIA(o){
-const reps=(o.representations||{}).filter?[]:[];
-const st=[o.representations&&o.representations.large,o.representations&&o.representations.medium,o.representations&&o.representations.full].filter(Boolean);
+const r=o.representations||{};
+const st=[r.large,r.medium,r.full].filter(Boolean);
 const src=st[0]||o.view_url||o.image||'';
 if(/\.(webm|mp4)/i.test(src))return '<video class="pp-db" src="'+src+'" controls loop muted autoplay playsinline></video>';
 return '<img class="pp-db" src="'+src+'" alt="">';
