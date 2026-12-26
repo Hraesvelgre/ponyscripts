@@ -1,4 +1,4 @@
-/* chat.js v26 — pink.horse */
+/* chat.js v27 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -17,6 +17,35 @@ const TGT=()=>document.getElementById('mainpage')||document.body;
 const STGT=()=>document.getElementById('videowrapper')||document.getElementById('videocontainer')||document.getElementById('mainpage')||document.body;
 const ALL=()=>[document.documentElement,document.body,document.getElementById('mainpage'),document.getElementById('videowrapper'),document.getElementById('videocontainer')].filter(Boolean);
 const CLS=['fx-spin','fx-wobble','fx-rainbow','fx-scan'];
+
+/* ---------- structural styles (so a missing stylesheet can't hide the UI) ---------- */
+const BASE=`
+#pp-bar{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;max-width:230px;padding:3px 4px;margin:2px 0 0 3px;border-radius:5px;vertical-align:middle}
+#pp-bar .btn{display:flex;align-items:center;justify-content:center;height:22px;min-width:22px;padding:0 5px;box-sizing:border-box;white-space:nowrap;overflow:hidden;font:700 10.5px/1 'Baloo 2',system-ui,sans-serif;border-radius:3px}
+#pp-cog{padding:0}
+#pp-panic{width:24px;padding:0;background:#b3244b;border-color:#ffb3e6}
+#pony-pick{width:96px;height:22px;padding:0 2px;font:700 10.5px 'Baloo 2',system-ui,sans-serif;border-radius:3px}
+#pp-fx{display:none;grid-template-columns:repeat(3,1fr);grid-auto-rows:22px;gap:3px;width:100%;box-sizing:border-box;margin-top:3px;padding:5px;border-radius:6px}
+#pp-fx.open{display:grid}
+#pp-fx .wide{grid-column:span 3}
+#pp-sat-wrap{grid-column:span 3;display:flex;gap:4px;align-items:center;height:22px}
+#pp-sat{flex:1;min-width:0;height:5px}
+#pp-sat-n{width:46px;height:20px;padding:0 3px;box-sizing:border-box;font:700 10.5px monospace;text-align:right}
+#pp-sat-lb{font:700 10px monospace;min-width:40px;text-align:right}
+#pp-presets{grid-column:span 3;display:flex;gap:3px}
+#pp-presets .btn{flex:1}
+#pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
+#pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+`;
+const base=()=>{
+try{
+if(document.getElementById('pp-base'))return;
+const s=document.createElement('style');
+s.id='pp-base';
+s.textContent=BASE;
+(document.head||document.documentElement).appendChild(s);
+}catch(e){}
+};
 
 /* ---------- data ---------- */
 const CORNER=`Aloe|Aloe/stand_aloe_right.gif
@@ -92,7 +121,6 @@ if(c&&c.t&&Date.now()-c.t<2592e6&&Array.isArray(c.r)&&c.r.length)return c.r;
 return null;
 };
 const rosterSave=()=>lset(ROSTK,JSON.stringify({t:Date.now(),r:ROSTER}));
-/* probe one entry: its own gif, else the folder's generic stand_right */
 function probeOne(e){
 return new Promise(res=>{
 const cands=[P+e.g];
@@ -127,7 +155,7 @@ next();
 });
 }
 
-/* ---------- corner art (derpibooru, safe solo transparent, top scored) ---------- */
+/* ---------- corner art ---------- */
 const ARTK='pp-art';
 const ART={};
 let artBusy=false;
@@ -326,7 +354,6 @@ sel.empty();
 ROSTER.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
 if(keep&&ROSTER.some(x=>x.n===keep))sel[0].value=keep;
 }
-/* exact sprite only — no substituting a neighbour, so the name always matches */
 function setCorner(name){
 const e=ROSTER.find(x=>x.n.toLowerCase()===String(name).toLowerCase())
 ||CLIST.find(x=>x.n.toLowerCase()===String(name).toLowerCase());
@@ -361,8 +388,7 @@ probe(CLIST).then(r=>{
 ROSTER=r.length?r:CLIST;
 rosterSave();
 buildSel();
-if(!ROSTER.some(x=>x.n===cur))setCorner(rnd(ROSTER).n);
-else setCorner(cur);
+setCorner(ROSTER.some(x=>x.n===cur)?cur:rnd(ROSTER).n);
 say('*list rebuilt: '+ROSTER.length+' ponies*');
 artAll();
 });
@@ -426,9 +452,35 @@ if(f)try{f(c[2])}catch(e){}
 paint(false);
 
 /* ---------- UI ---------- */
-try{
 $(document).off('keydown.ppclear').on('keydown.ppclear',e=>{
 if((e.key==='Escape'||e.keyCode===27)&&amAdmin())cmdPpReset();
+});
+
+/* corner first — it survives even if the toolbar build fails */
+const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pony-corner" alt="">'));
+$('body').append(wrap);
+
+try{
+base();
+
+let dg=false,ox=0,oy=0;
+try{const p=JSON.parse(ls('pp-pos',''));if(p&&typeof p.x==='number')wrap.css({left:p.x+'px',top:p.y+'px',bottom:'auto'})}catch(e){}
+wrap.on('mousedown touchstart',function(ev){
+const p=ev.touches?ev.touches[0]:ev;
+const r=wrap[0].getBoundingClientRect();
+dg=true;ox=p.clientX-r.left;oy=p.clientY-r.top;
+ev.preventDefault();
+});
+$(document).on('mousemove touchmove',function(ev){
+if(!dg)return;
+const p=ev.touches?ev.touches[0]:ev;
+wrap.css({left:(p.clientX-ox)+'px',top:(p.clientY-oy)+'px',bottom:'auto'});
+});
+$(document).on('mouseup touchend',function(){
+if(!dg)return;
+dg=false;
+const r=wrap[0].getBoundingClientRect();
+lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
 if(!$('#pp-bar').length){
@@ -497,8 +549,6 @@ if(!a)setOpen(false);
 };
 gate();
 
-const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pony-corner" alt="">'));
-
 const dock=()=>{
 const lc=document.getElementById('leftcontrols');
 if(!lc)return false;
@@ -515,29 +565,6 @@ rack.css({position:'fixed',left:'8px',bottom:'120px',width:'230px',zIndex:214748
 }
 setInterval(dock,800);
 
-let dg=false,ox=0,oy=0;
-try{const p=JSON.parse(ls('pp-pos',''));if(p&&typeof p.x==='number')wrap.css({left:p.x+'px',top:p.y+'px',bottom:'auto'})}catch(e){}
-wrap.on('mousedown touchstart',function(ev){
-const p=ev.touches?ev.touches[0]:ev;
-const r=wrap[0].getBoundingClientRect();
-dg=true;ox=p.clientX-r.left;oy=p.clientY-r.top;
-ev.preventDefault();
-});
-$(document).on('mousemove touchmove',function(ev){
-if(!dg)return;
-const p=ev.touches?ev.touches[0]:ev;
-wrap.css({left:(p.clientX-ox)+'px',top:(p.clientY-oy)+'px',bottom:'auto'});
-});
-$(document).on('mouseup touchend',function(){
-if(!dg)return;
-dg=false;
-const r=wrap[0].getBoundingClientRect();
-lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
-});
-
-$('body').append(wrap);
-
-/* verified roster if cached, otherwise probe then prune */
 const known=rosterLoad();
 const cachedArt=artLoad();
 if(cachedArt)Object.assign(ART,cachedArt);
@@ -558,14 +585,14 @@ probe(CLIST).then(r=>{
 ROSTER=r.length?r:CLIST;
 rosterSave();
 buildSel();
-if(!ROSTER.some(x=>x.n===cur))setCorner(rnd(ROSTER).n);
-else setCorner(cur);
+setCorner(ROSTER.some(x=>x.n===cur)?cur:rnd(ROSTER).n);
 if(!cachedArt)artAll();
 });
 }
 
 setInterval(gate,3000);
 }
-}catch(e){}
+}catch(e){try{console.error('pp ui',e)}catch(x){}}
+
 })();
 })();
