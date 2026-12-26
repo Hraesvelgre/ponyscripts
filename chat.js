@@ -1,7 +1,7 @@
-/* chat.js v9 */
+/* chat.js v10 */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
-if(!document.getElementById('messagebuffer')||!document.getElementById('leftcontrols')||!document.getElementById('videocontrols'))return setTimeout(boot,100);
+if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
 if(window.__pp)return; window.__pp=1;
 (()=>{
 if($('#pp-bar').length)return;
@@ -154,13 +154,27 @@ Marble Pie|Marble Pie/stand_right.gif
 Limestone Pie|Limestone Pie/stand_right.gif
 Scootaloo|Scootaloo/stand_right.gif
 Apple Bloom Filly|Apple Bloom/stand_right.gif
-Zipporwhill Filly|Zipporwhill/stand_right.gif`.split('\n').map(l=>{const i=l.indexOf('|');return{n:l.slice(0,i),g:P+encodeURIComponent(l.slice(i+1)).replace(/%2F/g,'/')}});
+Zipporwhill Filly|Zipporwhill/stand_right.gif`.split('\n').map(l=>{
+const i=l.indexOf('|'),n=l.slice(0,i).trim(),path=l.slice(i+1).trim();
+const enc=encodeURIComponent(path).replace(/%2F/g,'/');
+const base=P+enc.replace(/[^/]*$/,'');
+const file=path.split('/').pop();
+const s=n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''),f=s.split('_')[0];
+const t=[file,'stand_right.gif',s+'_stand_right.gif','stand_'+f+'_right.gif','stand.gif'];
+return{n,urls:t.filter((v,x,a)=>a.indexOf(v)===x).map(x=>base+x)};
+}).filter(o=>o.n&&o.urls.length);
 CORNER.sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
 
-const bar=$('<div id="pp-bar">').css({
-position:'static',margin:'4px 0',display:'flex',gap:'4px',alignItems:'center',flexWrap:'wrap',
-padding:'4px',borderRadius:'6px',background:'rgba(0,0,0,.35)'
-}).appendTo('body');
+const bar=$('<div id="pp-bar">').appendTo('body');
+const sset=(el,k,v)=>el.style.setProperty(k,v,'important');
+sset(bar[0],'display','flex');
+sset(bar[0],'flex-wrap','wrap');
+sset(bar[0],'gap','4px');
+sset(bar[0],'align-items','center');
+sset(bar[0],'padding','3px 4px');
+sset(bar[0],'border-radius','6px');
+sset(bar[0],'background','rgba(20,12,40,.75)');
+sset(bar[0],'border','1px solid #6d4aa8');
 
 const gl2=k=>{try{return localStorage.getItem(k)==='1'}catch(e){return 0}};
 const sl2=(k,o)=>{try{localStorage.setItem(k,o?'1':'0')}catch(e){}};
@@ -385,7 +399,7 @@ CMD.seen=(s,u,a)=>{if(!a)return say('Seen who?');const k=Object.keys(seenU).filt
 CMD.uptime=s=>say('Up '+Math.round((Date.now()-ld)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));say('Timer: '+n+'s.');setTimeout(()=>say(u+', your timer is up.'),n*1000)};
 CMD.reload=()=>location.reload();
-CMD.source=()=>say('chat.js v9 — hosted on jsDelivr.');
+CMD.source=()=>say('chat.js v10 — hosted on jsDelivr.');
 
 on('chatMsg',d=>{
 let raw;try{raw=$('<div>').html(d.msg).text().trim()}catch(e){return}
@@ -397,72 +411,109 @@ const f=CMD[cm.slice(1)];
 if(f)once(900,()=>f(s,d.username||'somepony',raw.slice(cm.length+1).trim()));
 });
 
-$('<button class="btn btn-sm btn-default" type="button" title="Emotes">☺</button>').on('click',()=>$('#emotelistbtn').trigger('click')).prependTo('#videocontrols');
+/* ---- dock the bar: panel if possible, fixed fallback if not ---- */
+const dock=()=>{
+try{
+const l=document.getElementById('leftcontrols');
+const emo=document.getElementById('emotelistbtn');
+if(l&&emo&&emo.parentNode===l){
+if(bar[0].parentNode!==l||bar[0].previousElementSibling!==emo)l.insertBefore(bar[0],emo.nextSibling);
+sset(bar[0],'position','static');
+sset(bar[0],'width','100%');
+sset(bar[0],'margin','4px 0');
+sset(bar[0],'left','auto');sset(bar[0],'right','auto');sset(bar[0],'bottom','auto');sset(bar[0],'z-index','auto');
+}else{
+if(bar[0].parentNode!==document.body)document.body.appendChild(bar[0]);
+sset(bar[0],'position','fixed');
+sset(bar[0],'left','10px');sset(bar[0],'bottom','140px');
+sset(bar[0],'width','auto');sset(bar[0],'z-index','2147483000');
+}
+}catch(e){}
+};
+dock();setInterval(dock,600);
 
 /* ---- corner pony ---- */
+try{
 const gPos=()=>{try{return JSON.parse(localStorage.getItem('pp-pos')||'null')}catch(e){return null}};
 const sPos=p=>{try{localStorage.setItem('pp-pos',JSON.stringify(p))}catch(e){}};
-let cur=null;
-const wrap=$('<div id="pp-corner-wrap">').css({
-position:'fixed',zIndex:9001,pointerEvents:'auto',touchAction:'none',cursor:'grab',
-userSelect:'none',width:'120px',height:'120px',left:'10px',top:'auto',bottom:'10px',
-filter:'drop-shadow(0 0 8px rgba(255,120,220,.7))'
-}).appendTo('body');
-const im=$('<img id="pony-corner" alt="" draggable="false">').css({
-display:'block',width:'100%',height:'100%',objectFit:'contain',pointerEvents:'none',
-userSelect:'none',position:'static',margin:'0',maxWidth:'none'
-}).appendTo(wrap);
+
+const wrap=$('<div id="pp-corner-wrap">').appendTo('body');
+sset(wrap[0],'position','fixed');
+sset(wrap[0],'left','10px');
+sset(wrap[0],'bottom','10px');
+sset(wrap[0],'width','120px');
+sset(wrap[0],'height','120px');
+sset(wrap[0],'z-index','9001');
+sset(wrap[0],'cursor','grab');
+sset(wrap[0],'touch-action','none');
+sset(wrap[0],'user-select','none');
+sset(wrap[0],'filter','drop-shadow(0 0 8px rgba(255,120,220,.7))');
+
+const im=$('<img id="pony-corner" alt="" draggable="false">').appendTo(wrap);
+sset(im[0],'display','block');
+sset(im[0],'width','100%');
+sset(im[0],'height','100%');
+sset(im[0],'object-fit','contain');
+sset(im[0],'pointer-events','none');
+sset(im[0],'max-width','none');
+sset(im[0],'margin','0');
 
 const dims=()=>({w:wrap[0].offsetWidth||120,h:wrap[0].offsetHeight||120});
 const clamp=(x,y,w,h)=>({x:Math.min(Math.max(0,x),Math.max(0,innerWidth-w)),y:Math.min(Math.max(0,y),Math.max(0,innerHeight-h))});
-const place=(x,y)=>{wrap.css({left:x+'px',top:y+'px',bottom:'auto',right:'auto'})};
-const pin=()=>{const r=wrap[0].getBoundingClientRect(),p=clamp(r.left,r.top,r.width,r.height);place(p.x,p.y);return p};
-const home=()=>{place(10,innerHeight-(wrap[0].offsetHeight||120)-10);sPos(null)};
+const moveTo=(x,y)=>wrap.css({left:x+'px',top:y+'px',bottom:'auto',right:'auto'});
+const home=()=>{moveTo(10,innerHeight-(wrap[0].offsetHeight||120)-10);sPos(null)};
 
-const sel=$('<select id="pony-pick" title="Corner pony">').css({
-font:'700 12px "Baloo 2",sans-serif',padding:'3px 6px',width:'140px',maxWidth:'140px',height:'30px',
-color:'#fff',background:'#3b2668',border:'1px solid #6d4aa8',borderRadius:'4px',cursor:'pointer'
+let cur=null,ui=0,skips=0;
+const load=()=>{if(cur!=null)im.attr('src',CORNER[cur].urls[ui])};
+const setPony=n=>{
+const i=CORNER.findIndex(x=>x.n===n);
+cur=i>-1?i:0;ui=0;skips=0;
+sel[0].value=CORNER[cur].n;
+try{localStorage.setItem('pp-corner',CORNER[cur].n)}catch(e){}
+load();
+};
+im.on('error',()=>{
+if(cur==null)return;
+if(ui+1<CORNER[cur].urls.length){ui++;load()}
+else if(skips++<CORNER.length){cur=(cur+1)%CORNER.length;ui=0;sel[0].value=CORNER[cur].n;load()}
 });
+
+const sel=$('<select id="pony-pick" title="Corner pony">');
 CORNER.forEach(x=>$('<option>').val(x.n).text(x.n).appendTo(sel));
 bar.append(sel);
-
-const setPony=n=>{
-const e=CORNER.filter(x=>x.n===n)[0];if(!e)return;
-cur=n;im.attr('src',e.g);
-try{localStorage.setItem('pp-corner',n)}catch(x){}
-if(sel[0]&&sel[0].value!==n)sel[0].value=n;
-};
 sel.on('change',function(){setPony(this.value)});
 
-const p0=gPos();if(p0)place(p0.x,p0.y);else home();
+const p0=gPos();
+if(p0&&typeof p0.x==='number')moveTo(p0.x,p0.y);else home();
 setPony(localStorage.getItem('pp-corner')||CORNER[0].n);
 
 let drag=null;
-wrap.on('pointerdown',e=>{
+wrap[0].addEventListener('pointerdown',e=>{
 if(e.button)return;
 const d=dims(),r=wrap[0].getBoundingClientRect();
 drag={dx:e.clientX-r.left,dy:e.clientY-r.top,w:d.w,h:d.h};
-wrap.addClass('dragging');
+wrap.addClass('dragging');sset(wrap[0],'cursor','grabbing');
 try{wrap[0].setPointerCapture(e.pointerId)}catch(x){}
 });
-wrap.on('pointermove',e=>{
+wrap[0].addEventListener('pointermove',e=>{
 if(!drag)return;
 const p=clamp(e.clientX-drag.dx,e.clientY-drag.dy,drag.w,drag.h);
-place(p.x,p.y);
+moveTo(p.x,p.y);
 });
-const end=()=>{
+const stop=()=>{
 if(!drag)return;
 const r=wrap[0].getBoundingClientRect();
 sPos({x:Math.round(r.left),y:Math.round(r.top)});
-drag=null;
-wrap.removeClass('dragging');
+drag=null;wrap.removeClass('dragging');sset(wrap[0],'cursor','grab');
 };
-wrap.on('pointerup',end);
-wrap.on('pointercancel',end);
-wrap.on('dblclick',home);
-$(window).on('resize',()=>{if(!drag)pin()});
+wrap[0].addEventListener('pointerup',stop);
+wrap[0].addEventListener('pointercancel',stop);
+wrap[0].addEventListener('dblclick',home);
+$(window).on('resize',()=>{if(!drag){const r=wrap[0].getBoundingClientRect();const p=clamp(r.left,r.top,r.width,r.height);moveTo(p.x,p.y)}});
+}catch(e){try{console.warn('pp pony',e)}catch(x){}}
 
 /* ---- admin: deep fry ---- */
+try{
 const amAdmin=()=>{
 if(localStorage.getItem('pp-force-admin')==='1')return true;
 if(window.CLIENT&&typeof CLIENT.rank==='number')return CLIENT.rank>=2;
@@ -488,16 +539,14 @@ $('#pp-sat').on('input change',function(){satSet(this.value)});
 satSet(localStorage.getItem(SATK)||1);
 const gate=()=>adminBtn.css('display',amAdmin()?'':'none');
 gate();setInterval(gate,4000);
+}catch(e){try{console.warn('pp admin',e)}catch(x){}}
 
-/* ---- park the bar next to Emote List, and keep it there ---- */
-const park=()=>{
-bar.css({position:'static',left:'auto',bottom:'auto',right:'auto',top:'auto',zIndex:'auto',width:'100%',margin:'4px 0'});
-const e=document.getElementById('emotelistbtn');
-if(e&&e.parentNode){
-if(bar[0].parentNode!==e.parentNode||bar[0].previousElementSibling!==e)e.parentNode.insertBefore(bar[0],e.nextSibling);
-}else if(bar[0].parentNode!==document.body)document.body.appendChild(bar[0]);
-};
-park();setInterval(park,800);
+/* ---- emote button + queue times ---- */
+try{
+$('<button class="btn btn-sm btn-default" type="button" title="Emotes">☺</button>')
+.on('click',()=>$('#emotelistbtn').trigger('click'))
+.prependTo('#videocontrols');
+}catch(e){}
 
 const uq=e=>{let w=null;$('#queue .qe_start').remove();$('#queue .queue_entry').each(function(){const li=$(this),x=(li.data('media')||{}).seconds||0;if(li.hasClass('queue_active'))w=x?Math.max(0,x-e):null;else if(w!==null){const t2=new Date(Date.now()+w*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('<span class="qe_start">').text('starts ~'+t2).appendTo(li);w=x?w+x:null}})};
 setInterval(()=>{const n=$('#currenttitle').text().replace('Currently Playing: ','');if(n&&n!=='Nothing Playing')document.title=n;if(window.PLAYER&&PLAYER.getTime)PLAYER.getTime(t2=>uq(Number(t2)||0))},5000);
