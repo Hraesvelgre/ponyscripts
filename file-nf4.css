@@ -258,15 +258,30 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 #pony-pick:hover { background: var(--grape); border-color: var(--lilac); }
 #pony-pick option { background: var(--plum); color: #fff; }
 
-#pp-sat-wrap {
-  display: none; gap: 4px; align-items: center;
-  padding: 2px 4px;
-  border-radius: 5px;
-  background: rgba(20, 12, 40, .6);
-  border: 1px solid var(--grape);
+/* ---- admin effects rack ---- */
+#pp-fx {
+  display: none; flex-wrap: wrap; gap: 3px; align-items: center;
+  width: 100%;
+  margin-top: 4px; padding-top: 5px;
+  border-top: 1px solid rgba(109, 74, 168, .55);
+}
+#pp-fx .btn {
+  font-size: 11px;
+  padding: 2px 6px;
+  line-height: 1.5;
+}
+#pp-fx .btn.on {
+  background: var(--pink) !important;
+  border-color: var(--pink) !important;
+  color: #0b0718 !important;
+  box-shadow: 0 0 10px var(--pink);
+}
+#pp-sat-row {
+  display: flex; gap: 4px; align-items: center; width: 100%;
+  margin-bottom: 2px;
 }
 #pp-sat {
-  width: 54px;
+  width: 62px;
   font: 700 12px 'Baloo 2', sans-serif;
   padding: 3px 4px;
   color: #fff;
@@ -293,6 +308,27 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
   object-fit: contain;
   pointer-events: none;
   user-select: none;
+}
+
+/* ---- effect animations ---- */
+@keyframes pp-wobble {
+  0%, 100% { transform: rotate(-0.7deg) translateY(0); }
+  50% { transform: rotate(0.7deg) translateY(-3px); }
+}
+@keyframes pp-rainbow { to { filter: hue-rotate(360deg); } }
+@keyframes pp-spin { to { transform: rotate(360deg); } }
+
+html.fx-spin { animation: pp-spin 26s linear infinite; transform-origin: 50% 50%; }
+body.fx-wobble { animation: pp-wobble .4s ease-in-out infinite; }
+body.fx-rainbow { animation: pp-rainbow 6s linear infinite; }
+body.fx-wobble.fx-rainbow { animation: pp-wobble .4s ease-in-out infinite, pp-rainbow 6s linear infinite; }
+
+body.fx-scan::after {
+  content: '';
+  position: fixed; inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,.32) 0 1px, transparent 1px 3px);
 }
 
 @media (max-width: 768px) {
