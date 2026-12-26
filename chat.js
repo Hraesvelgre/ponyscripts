@@ -1,4 +1,4 @@
-/* chat.js v25 — pink.horse */
+/* chat.js v26 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -81,6 +81,52 @@ const TRU=['What is the most embarrassing thing in your browsing history right n
 const DARE=['Type with your eyes closed for the next 5 messages.','Post your most recent screenshot.','Change your name to a pony for an hour.','Send a compliment to someone you never talk to.','Say something nice about your least favourite episode.','Type the next 3 messages in all caps.','Post a photo of the nearest object to your left.','Do your best impression of a pony in text.','Tell us your worst pun.','Pick a random user and roast them gently.'];
 const HELP='commands: !bap [user] · !derpibooru <tags> · !pony <name> · !truth · !dare · !ppadmin · !ppreset';
 
+/* ---------- roster (verified against the repo, cached 30d) ---------- */
+const ROSTK='pp-roster';
+let ROSTER=CLIST.slice();
+const rosterLoad=()=>{
+try{
+const c=JSON.parse(ls(ROSTK,'null'));
+if(c&&c.t&&Date.now()-c.t<2592e6&&Array.isArray(c.r)&&c.r.length)return c.r;
+}catch(e){}
+return null;
+};
+const rosterSave=()=>lset(ROSTK,JSON.stringify({t:Date.now(),r:ROSTER}));
+/* probe one entry: its own gif, else the folder's generic stand_right */
+function probeOne(e){
+return new Promise(res=>{
+const cands=[P+e.g];
+const cut=e.g.lastIndexOf('/');
+if(cut>-1)cands.push(P+e.g.slice(0,cut+1)+'stand_right.gif');
+let k=0;
+const go=()=>{
+if(k>=cands.length)return res(null);
+const im=new Image();
+im.onload=()=>res({n:e.n,g:e.g});
+im.onerror=()=>{k++;go()};
+im.src=cands[k];
+};
+go();
+});
+}
+function probe(list){
+return new Promise(res=>{
+const out=[];let i=0,active=0;
+const next=()=>{
+if(i>=list.length&&!active)return res(out);
+while(active<4&&i<list.length){
+active++;
+probeOne(list[i++]).then(hit=>{
+active--;
+if(hit)out.push(hit);
+next();
+});
+}
+};
+next();
+});
+}
+
 /* ---------- corner art (derpibooru, safe solo transparent, top scored) ---------- */
 const ARTK='pp-art';
 const ART={};
@@ -104,7 +150,6 @@ const rep=o.representations||{};
 const src=rep.full||o.view_url||'';
 if(!src)return null;
 ART[n]=src;
-/* if the viewer is already sitting on this pony, upgrade sprite -> art */
 if(n===cur)$('#pony-corner').attr('src',src);
 return src;
 }).catch(()=>null);
@@ -114,8 +159,8 @@ if(artBusy)return;
 artBusy=true;
 let i=0;
 const step=()=>{
-if(i>=CLIST.length){artBusy=false;artSave();if(done)done();return}
-const n=CLIST[i++].n;
+if(i>=ROSTER.length){artBusy=false;artSave();if(done)done();return}
+const n=ROSTER[i++].n;
 artOne(n).then(()=>setTimeout(step,110));
 };
 step();
@@ -164,8 +209,6 @@ if(!isNaN(n))return n;
 }catch(e){}
 return null;
 };
-/* strict: a readable rank always decides. The localStorage override only
-   gets a say when rank and the userlist both fail to identify anybody. */
 const amAdmin=()=>{
 const r=myRank();
 if(r!==null)return r>=2;
@@ -275,22 +318,28 @@ else say('<details class="sp"><summary>'+r+' — click to reveal</summary>'+MEDI
 
 /* ---------- corner pony ---------- */
 let tok=0,sel=null,cur='';
-const have=()=>CLIST.filter(x=>artUrl(x.n));
-/* options always come from the full roster — art is a bonus, never a filter */
-function fill(){
-if(sel)sel[0].value=cur;
-return CLIST;
+const have=()=>ROSTER.filter(x=>artUrl(x.n));
+function buildSel(){
+if(!sel)return;
+const keep=cur;
+sel.empty();
+ROSTER.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
+if(keep&&ROSTER.some(x=>x.n===keep))sel[0].value=keep;
 }
-function sprite(e){
+/* exact sprite only — no substituting a neighbour, so the name always matches */
+function setCorner(name){
+const e=ROSTER.find(x=>x.n.toLowerCase()===String(name).toLowerCase())
+||CLIST.find(x=>x.n.toLowerCase()===String(name).toLowerCase());
+if(!e)return false;
+cur=e.n;
+lset('pp-corner',cur);
+if(sel&&sel[0].value!==cur&&ROSTER.some(x=>x.n===cur))sel[0].value=cur;
+const a=artUrl(cur);
+if(a){tok++;$('#pony-corner').attr('src',a);return true}
 const t=++tok;
-const cands=[];
-const add=u=>{if(u&&cands.indexOf(u)<0)cands.push(u)};
-add(P+e.g);
+const cands=[P+e.g];
 const cut=e.g.lastIndexOf('/');
-if(cut>-1)add(P+e.g.slice(0,cut+1)+'stand_right.gif');
-/* last resort: walk to neighbours so something always renders */
-const i=CLIST.indexOf(e);
-for(let k=1;k<=6;k++)add(P+CLIST[(i+k)%CLIST.length].g);
+if(cut>-1)cands.push(P+e.g.slice(0,cut+1)+'stand_right.gif');
 let k=0;
 const go=()=>{
 if(t!==tok||k>=cands.length)return;
@@ -300,29 +349,27 @@ im.onerror=()=>{k++;go()};
 im.src=cands[k];
 };
 go();
-}
-function setCorner(name){
-const i=CLIST.findIndex(x=>x.n.toLowerCase()===String(name).toLowerCase());
-if(i<0)return false;
-cur=CLIST[i].n;
-lset('pp-corner',cur);
-if(sel&&sel[0].value!==cur)sel[0].value=cur;
-const a=artUrl(cur);
-if(a){tok++;$('#pony-corner').attr('src',a);return true}
-sprite(CLIST[i]);
 return true;
 }
 function pick(a){
 const q=String(a||'').trim().toLowerCase();
 if(q==='refresh'){
-try{localStorage.removeItem(ARTK)}catch(e){}
+try{localStorage.removeItem(ARTK);localStorage.removeItem(ROSTK)}catch(e){}
 Object.keys(ART).forEach(k=>delete ART[k]);
-say('*rebuilding pony art…*');
-artAll(()=>{fill();say('*art rebuilt: '+have().length+' ponies*');if(cur)setCorner(cur)});
+say('*rebuilding pony list…*');
+probe(CLIST).then(r=>{
+ROSTER=r.length?r:CLIST;
+rosterSave();
+buildSel();
+if(!ROSTER.some(x=>x.n===cur))setCorner(rnd(ROSTER).n);
+else setCorner(cur);
+say('*list rebuilt: '+ROSTER.length+' ponies*');
+artAll();
+});
 return;
 }
 if(!q){say('*usage: !pony <name>*');return}
-const hit=CLIST.find(x=>x.n.toLowerCase()===q)||CLIST.find(x=>x.n.toLowerCase().indexOf(q)>-1);
+const hit=ROSTER.find(x=>x.n.toLowerCase()===q)||ROSTER.find(x=>x.n.toLowerCase().indexOf(q)>-1);
 if(!hit){say('*no pony called '+esc(q)+'*');return}
 setCorner(hit.n);
 }
@@ -399,7 +446,6 @@ panic.on('pointerdown',fire).on('click',fire);
 
 bar.append(sel,cog,panic);
 
-/* inline display, so the panel never depends on a stylesheet rule */
 const setOpen=v=>{
 rack.toggleClass('open',v);
 cog.toggleClass('on',v);
@@ -443,7 +489,6 @@ $('<button class="btn btn-sm wide" type="button">↺ reset all</button>').on('cl
 
 cog.on('click',()=>setOpen(!rack.hasClass('open')));
 
-/* panic is gated exactly like the cog */
 const gate=()=>{
 const a=amAdmin();
 cog.css('display',a?'':'none');
@@ -492,13 +537,32 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 
 $('body').append(wrap);
 
-/* roster goes in once, in full. Cached art just upgrades the current pick. */
-const cached=artLoad();
-if(cached)Object.assign(ART,cached);
-CLIST.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
+/* verified roster if cached, otherwise probe then prune */
+const known=rosterLoad();
+const cachedArt=artLoad();
+if(cachedArt)Object.assign(ART,cachedArt);
+
+const start=()=>{
 const saved=ls('pp-corner','');
-setCorner(CLIST.some(x=>x.n===saved)?saved:rnd(CLIST).n);
-if(!cached)artAll();
+setCorner(ROSTER.some(x=>x.n===saved)?saved:rnd(ROSTER).n);
+};
+
+if(known){
+ROSTER=known;
+buildSel();
+start();
+}else{
+buildSel();
+start();
+probe(CLIST).then(r=>{
+ROSTER=r.length?r:CLIST;
+rosterSave();
+buildSel();
+if(!ROSTER.some(x=>x.n===cur))setCorner(rnd(ROSTER).n);
+else setCorner(cur);
+if(!cachedArt)artAll();
+});
+}
 
 setInterval(gate,3000);
 }
