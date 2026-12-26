@@ -1,4 +1,4 @@
-/* chat.js v6 */
+/* chat.js v7 */
 (function boot(){
   if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
   if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -83,7 +83,18 @@ const F=56027,q1=t=>t.charAt(0)==='-'?'-"' + t.slice(1)+'"':'"'+t+'"',lk=q=>'htt
 const banFor=t=>{const b=[];if(!t.some(x=>/^scat$/i.test(x)))b.push('-scat');if(!t.some(x=>/^fart/i.test(x)))b.push('-fart');return b.join(',')};
 const seen=[];
 const pi=(j,s)=>{const a=(j&&j.images)||[];if(a.length<3)return null;let k=pk(s+'#i',a.length);for(let n=1;n<10&&seen.indexOf(a[k].id)>-1;n++)k=pk(s+'#i'+n,a.length);seen.push(a[k].id);if(seen.length>40)seen.shift();return a[k]};
-const dsp=(q,s)=>{const u='https://derpibooru.org/api/v1/json/search/images?per_page=50&sf=id&filter_id='+F+'&q='+encodeURIComponent(q),g=p=>fetch(u+'&page='+p).then(r=>r.ok?r.json():null);return g(1).then(j=>{if(!j||!j.total)return null;const n=Math.min(20,Math.ceil(j.total/50));if(n<2)return pi(j,s);const p=pk(s,n)+1;return p===1?pi(j,s):g(p).then(k=>pi(k||j,s))})};
+const page=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+const qimg=(q,s,filt)=>{
+  const base='https://derpibooru.org/api/v1/json/search/images?per_page=50&sf=id&q='+encodeURIComponent(q)+(filt?'&filter_id='+F:'');
+  return page(base+'&page=1').then(j=>{
+    if(!j||!j.total)return null;
+    const n=Math.min(20,Math.ceil(j.total/50));
+    if(n<2)return pi(j,s);
+    const p=pk(s,n)+1;
+    return p===1?pi(j,s):page(base+'&page='+p).then(k=>pi(k||j,s));
+  });
+};
+const dsp=(q,s)=>qimg(q,s,0).then(h=>h||qimg(q,s,1));
 const run=(qs,s,i)=>{i=i||0;return dsp(qs[i],s).then(h=>(h||i+1>=qs.length)?h:run(qs,s,i+1))};
 const MEDIA=h=>{const r=h.representations||{},st=[r.large,r.medium,r.full,r.small].filter(Boolean),v=/^(webm|mp4)$/i.test(h.format||'')||/\.(webm|mp4)(\?|$)/i.test(h.view_url||'');if(v){const s=[r.full,r.large,h.view_url].filter(Boolean)[0];return s?{v:'<video class="dimg" src="'+s+'" controls autoplay loop playsinline preload="metadata" oncanplay="this.volume=.25;this.play().catch(function(){this.muted=true;this.play()}.bind(this))" onclick="this.muted=!this.muted"></video>'}:null}if(!st.length)return null;return{i:'<img class="dimg" src="'+st[0]+'" referrerpolicy="no-referrer" loading="lazy" alt="" onerror="var c=this.dataset.c.split(\'|\'),i=+this.dataset.i;if(i+1<c.length){this.dataset.i=i+1;this.src=c[i+1]}else{this.style.display=\'none\'}" data-c="'+st.join('|')+'" data-i="0">'}};
 
@@ -92,8 +103,10 @@ const doPull=(tags,s,raw)=>{
   if(Date.now()-ld2<2500)return;ld2=Date.now();
   const grp=(tags||'').split(',').map(g=>g.trim()).filter(Boolean);
   if(!raw&&!grp.some(g=>/rating:|^safe$/i.test(g)))grp.unshift('safe');
-  const ban=banFor(grp),lab=grp.join(', '),ex=grp.map(q1).join(','),lo=grp.flatMap(g=>g.split(' ').filter(Boolean)).map(q1).join(',');
-  const qb=t=>t?(t+','+ban):ban,qs=lo!==ex?[qb(ex),qb(lo)]:[qb(ex)];
+  const ban=banFor(grp),lab=grp.join(', ')||'random';
+  const mk=a=>(a.length?a.map(q1).join(','):q1('*'))+(ban?','+ban:'');
+  const ex=mk(grp),lo=mk(grp.flatMap(g=>g.split(' ').filter(Boolean)));
+  const qs=lo!==ex?[ex,lo]:[ex];
   run(qs,s).then(h=>{
     if(!h)return say('Derpibooru ['+lab+']: nothing. Try '+lk(ex));
     const pg='https://derpibooru.org/images/'+h.id,m=MEDIA(h);
