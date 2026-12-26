@@ -221,9 +221,9 @@ details.sp[open] .dimg { animation: pop .25s ease-out; }
 
 /* ---- corner pony toolbar + draggable sprite ---- */
 #pp-bar {
-  display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center;
-  position: static; right: auto; bottom: auto;
-  margin: 4px 0; vertical-align: middle;
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  position: static;
+  margin: 4px 0;
   padding: 3px 4px;
   border-radius: 6px;
   background: rgba(20, 12, 40, .6);
