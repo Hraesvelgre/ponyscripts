@@ -1,4 +1,4 @@
-/* chat.js v24 — pink.horse */
+/* chat.js v25 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -11,7 +11,7 @@ const say=m=>{if(!m||m===lastSent)return false;lastSent=m;socket.emit('chatMsg',
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}};
 const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=a=>a&&a.length?a[Math.floor(Math.random()*a.length)]:null;
 const P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
 const TGT=()=>document.getElementById('mainpage')||document.body;
 const STGT=()=>document.getElementById('videowrapper')||document.getElementById('videocontainer')||document.getElementById('mainpage')||document.body;
@@ -104,6 +104,8 @@ const rep=o.representations||{};
 const src=rep.full||o.view_url||'';
 if(!src)return null;
 ART[n]=src;
+/* if the viewer is already sitting on this pony, upgrade sprite -> art */
+if(n===cur)$('#pony-corner').attr('src',src);
 return src;
 }).catch(()=>null);
 }
@@ -272,34 +274,42 @@ else say('<details class="sp"><summary>'+r+' — click to reveal</summary>'+MEDI
 }
 
 /* ---------- corner pony ---------- */
-let tok=0,sel=null;
+let tok=0,sel=null,cur='';
 const have=()=>CLIST.filter(x=>artUrl(x.n));
+/* options always come from the full roster — art is a bonus, never a filter */
 function fill(){
-const keep=have();
-if(!sel)return keep;
-sel.empty();
-keep.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
-return keep;
+if(sel)sel[0].value=cur;
+return CLIST;
+}
+function sprite(e){
+const t=++tok;
+const cands=[];
+const add=u=>{if(u&&cands.indexOf(u)<0)cands.push(u)};
+add(P+e.g);
+const cut=e.g.lastIndexOf('/');
+if(cut>-1)add(P+e.g.slice(0,cut+1)+'stand_right.gif');
+/* last resort: walk to neighbours so something always renders */
+const i=CLIST.indexOf(e);
+for(let k=1;k<=6;k++)add(P+CLIST[(i+k)%CLIST.length].g);
+let k=0;
+const go=()=>{
+if(t!==tok||k>=cands.length)return;
+const im=new Image();
+im.onload=()=>{if(t===tok)$('#pony-corner').attr('src',im.src)};
+im.onerror=()=>{k++;go()};
+im.src=cands[k];
+};
+go();
 }
 function setCorner(name){
 const i=CLIST.findIndex(x=>x.n.toLowerCase()===String(name).toLowerCase());
 if(i<0)return false;
-lset('pp-corner',CLIST[i].n);
-const a=artUrl(CLIST[i].n);
-if(a){
-$('#pp-corner').attr('src',a);
-return true;
-}
-const t=++tok;let k=0;
-const tryLoad=()=>{
-if(t!==tok)return;
-const e=CLIST[(i+k)%CLIST.length];
-const im=new Image();
-im.onload=()=>{if(t===tok)$('#pp-corner').attr('src',im.src)};
-im.onerror=()=>{k++;if(k<8)setTimeout(tryLoad,40)};
-im.src=P+e.g;
-};
-tryLoad();
+cur=CLIST[i].n;
+lset('pp-corner',cur);
+if(sel&&sel[0].value!==cur)sel[0].value=cur;
+const a=artUrl(cur);
+if(a){tok++;$('#pony-corner').attr('src',a);return true}
+sprite(CLIST[i]);
 return true;
 }
 function pick(a){
@@ -308,14 +318,12 @@ if(q==='refresh'){
 try{localStorage.removeItem(ARTK)}catch(e){}
 Object.keys(ART).forEach(k=>delete ART[k]);
 say('*rebuilding pony art…*');
-artAll(()=>{fill();say('*art rebuilt: '+have().length+' ponies*')});
+artAll(()=>{fill();say('*art rebuilt: '+have().length+' ponies*');if(cur)setCorner(cur)});
 return;
 }
 if(!q){say('*usage: !pony <name>*');return}
-const list=have().length?have():CLIST;
-const hit=list.find(x=>x.n.toLowerCase()===q)||list.find(x=>x.n.toLowerCase().indexOf(q)>-1);
+const hit=CLIST.find(x=>x.n.toLowerCase()===q)||CLIST.find(x=>x.n.toLowerCase().indexOf(q)>-1);
 if(!hit){say('*no pony called '+esc(q)+'*');return}
-if(sel)sel.val(hit.n);
 setCorner(hit.n);
 }
 
@@ -373,12 +381,12 @@ paint(false);
 /* ---------- UI ---------- */
 try{
 $(document).off('keydown.ppclear').on('keydown.ppclear',e=>{
-if(e.key==='Escape'||e.keyCode===27)cmdPpReset();
+if((e.key==='Escape'||e.keyCode===27)&&amAdmin())cmdPpReset();
 });
 
 if(!$('#pp-bar').length){
 const bar=$('<div id="pp-bar">');
-const rack=$('<div id="pp-fx">');
+const rack=$('<div id="pp-fx">').css('display','none');
 
 sel=$('<select id="pony-pick" title="Corner pony">');
 sel.on('change',function(){setCorner(this.value)});
@@ -390,6 +398,13 @@ const fire=()=>{if(Date.now()-hit<350)return;hit=Date.now();cmdPpReset()};
 panic.on('pointerdown',fire).on('click',fire);
 
 bar.append(sel,cog,panic);
+
+/* inline display, so the panel never depends on a stylesheet rule */
+const setOpen=v=>{
+rack.toggleClass('open',v);
+cog.toggleClass('on',v);
+rack.css('display',v?'grid':'none');
+};
 
 const TOG={i:100,g:100,se:100,bl:3,spin:1,wob:1,rb:1,scan:1,fx:-1,fy:-1};
 const mk=(label,title,k)=>$('<button class="btn btn-sm" type="button">').text(label).attr('title',title).attr('data-k',k)
@@ -426,19 +441,18 @@ mk('Spin','Spin the video','spin'),mk('Wob','Wobble','wob'),mk('RB','Rainbow','r
 );
 $('<button class="btn btn-sm wide" type="button">↺ reset all</button>').on('click',()=>resetFx()).appendTo(rack);
 
-cog.on('click',function(){
-rack.toggleClass('open');
-cog.toggleClass('on',rack.hasClass('open'));
-});
+cog.on('click',()=>setOpen(!rack.hasClass('open')));
 
+/* panic is gated exactly like the cog */
 const gate=()=>{
 const a=amAdmin();
 cog.css('display',a?'':'none');
-if(!a){rack.removeClass('open');cog.removeClass('on')}
+panic.css('display',a?'':'none');
+if(!a)setOpen(false);
 };
 gate();
 
-const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pp-corner" alt="">'));
+const wrap=$('<div id="pp-corner-wrap">').append($('<img id="pony-corner" alt="">'));
 
 const dock=()=>{
 const lc=document.getElementById('leftcontrols');
@@ -478,24 +492,13 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 
 $('body').append(wrap);
 
-/* art: cached list if fresh, otherwise resolve every pony then drop the misses */
+/* roster goes in once, in full. Cached art just upgrades the current pick. */
 const cached=artLoad();
-if(cached){
-Object.assign(ART,cached);
-const keep=fill();
-const saved=ls('pp-corner','');
-setCorner(keep.some(x=>x.n===saved)?saved:rnd(keep).n);
-}else{
+if(cached)Object.assign(ART,cached);
 CLIST.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
 const saved=ls('pp-corner','');
-setCorner(saved&&CLIST.some(x=>x.n===saved)?saved:rnd(CLIST).n);
-artAll(()=>{
-const keep=fill();
-if(!keep.length)return;
-const cur=ls('pp-corner','');
-if(!keep.some(x=>x.n===cur))setCorner(rnd(keep).n);
-});
-}
+setCorner(CLIST.some(x=>x.n===saved)?saved:rnd(CLIST).n);
+if(!cached)artAll();
 
 setInterval(gate,3000);
 }
