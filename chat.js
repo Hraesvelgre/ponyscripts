@@ -1,4 +1,4 @@
-/* chat.js v15 — pink.horse */
+/* chat.js v17 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -13,6 +13,7 @@ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e
 const lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const P='https://raw.githubusercontent.com/RoosterDragon/Desktop-Ponies/master/Content/Ponies/';
+const TGT=()=>document.getElementById('mainpage')||document.body;
 
 /* ---------- data ---------- */
 const CORNER=`Aloe|Aloe/stand_aloe_right.gif
@@ -75,13 +76,18 @@ const CLIST=CORNER.split('\n').filter(Boolean).map(l=>{const i=l.indexOf('|');re
 const BAP=['*baps {u} with a bat pony hoof*','*flaps over and baps {u}*','*baps {u} right on the snoot*','*baps {u} — squeak!*','*baps {u} twice for good measure*'];
 const TRU=['What is the most embarrassing thing in your browsing history right now?','Describe your last dream out loud.','Who in this chat would you trust with your phone unlocked?','What is the pettiest grudge you still hold?','Say the nicest true thing you can about the person above you.','What is the last thing you cried about?','Rank the mane six and defend it.','What is a take you have that would start a fight here?','What is the dumbest purchase you have ever made?','Tell us a secret nobody in this chat knows.'];
 const DARE=['Type with your eyes closed for the next 5 messages.','Post your most recent screenshot.','Change your name to a pony for an hour.','Send a compliment to someone you never talk to.','Say something nice about your least favourite episode.','Type the next 3 messages in all caps.','Post a photo of the nearest object to your left.','Do your best impression of a pony in text.','Tell us your worst pun.','Pick a random user and roast them gently.'];
-const HELP='commands: !bap [user] · !derpibooru <tags> · !pony <name> · !truth · !dare · !ppadmin';
+const HELP='commands: !bap [user] · !derpibooru <tags> · !pony <name> · !truth · !dare · !ppadmin · !ppreset';
 
 /* ---------- fx state ---------- */
 const FXK='pp-fx';
 const DEF={h:0,b:100,i:0,g:0,se:0,bl:0,s:100,fx:1,fy:1,spin:0,wob:0,rb:0,scan:0};
 const fx=Object.assign({},DEF);
-try{const s=JSON.parse(ls(FXK,'{}'));Object.keys(DEF).forEach(k=>{if(typeof s[k]==='number'&&!isNaN(s[k]))fx[k]=s[k]})}catch(e){}
+try{
+const s=JSON.parse(ls(FXK,'{}'));
+Object.keys(DEF).forEach(k=>{if(typeof s[k]==='number'&&!isNaN(s[k]))fx[k]=s[k]});
+if(fx.s!==0&&Math.abs(fx.s)<=2)fx.s=Math.round(fx.s*100);
+fx.s=Math.max(-100,Math.min(200,fx.s));
+}catch(e){}
 let tmr=0;
 const recent=[];
 const serialize=()=>Object.keys(DEF).filter(k=>fx[k]!==DEF[k]).map(k=>k+':'+fx[k]).join(',');
@@ -109,11 +115,13 @@ if(fx.bl)f.push('blur('+fx.bl+'px)');
 if(fx.s<0)f.push('grayscale('+Math.min(100,-fx.s)+'%)');
 else if(fx.s!==100)f.push('saturate('+(fx.s/100)+')');
 if(fx.fx<0||fx.fy<0)f.push('scale('+(fx.fx<0?-1:1)+','+(fx.fy<0?-1:1)+')');
-document.documentElement.style.filter=f.join(' ');
-document.documentElement.classList.toggle('fx-spin',!!fx.spin);
-document.documentElement.classList.toggle('fx-wobble',!!fx.wob);
-document.documentElement.classList.toggle('fx-rainbow',!!fx.rb);
-document.documentElement.classList.toggle('fx-scan',!!fx.scan);
+const T=TGT();
+if(document.body.style.filter)document.body.style.filter='';
+T.style.filter=f.join(' ');
+T.classList.toggle('fx-spin',!!fx.spin);
+T.classList.toggle('fx-wobble',!!fx.wob);
+T.classList.toggle('fx-rainbow',!!fx.rb);
+T.classList.toggle('fx-scan',!!fx.scan);
 lset(FXK,JSON.stringify(fx));
 const $s=$('#pp-sat');
 if($s.length){$s.val(fx.s);$('#pp-sat-lb').text(fx.s<0?fx.s+'%':'×'+(fx.s/100).toFixed(2))}
@@ -202,6 +210,11 @@ function cmdAdmin(){
 lset('pp-force-admin',ls('pp-force-admin','0')==='1'?'0':'1');
 location.reload();
 }
+function cmdPpReset(){
+try{localStorage.removeItem(FXK)}catch(e){}
+resetFx();
+say('*effects cleared*');
+}
 
 const CMDS={
 bap:cmdBap,
@@ -210,7 +223,8 @@ pony:pick,
 truth:()=>say('**Truth:** '+rnd(TRU)),
 dare:()=>say('**Dare:** '+rnd(DARE)),
 help:()=>say(HELP),
-ppadmin:cmdAdmin
+ppadmin:cmdAdmin,
+ppreset:cmdPpReset
 };
 
 /* ---------- chat handler ---------- */
@@ -242,7 +256,7 @@ CLIST.forEach(e=>sel.append($('<option>').val(e.n).text(e.n)));
 sel.on('change',function(){setCorner(this.value)});
 bar.append(sel);
 
-const cog=$('<button class="btn btn-sm" type="button" title="Effects">⚙</button>');
+const cog=$('<button class="btn btn-sm" type="button" id="pp-cog" title="Effects">⚙</button>');
 const rack=$('<div id="pp-fx">');
 const TOG={i:100,g:100,se:100,bl:3,spin:1,wob:1,rb:1,scan:1,fx:-1,fy:-1};
 const mk=(label,title,k)=>$('<button class="btn btn-sm" type="button">').text(label).attr('title',title).attr('data-k',k)
@@ -258,10 +272,10 @@ paint();
 });
 
 rack.append(
-step('−','Hue down','h',-15,-180,180),
-step('+','Hue up','h',15,-180,180),
-step('☀−','Darker','b',-10,20,200),
-step('☀+','Brighter','b',10,20,200),
+step('Hue−','Hue down','h',-15,-180,180),
+step('Hue+','Hue up','h',15,-180,180),
+step('Dim','Darker','b',-10,20,200),
+step('Bri','Brighter','b',10,20,200),
 $('<div id="pp-sat-wrap">').append(
 $('<input id="pp-sat" type="range" min="-100" max="200" step="5" title="Saturation — negative desaturates">').on('input change',function(){
 fx.s=Math.max(-100,Math.min(200,Number(this.value)||0));
@@ -269,9 +283,9 @@ paint();
 }),
 $('<span id="pp-sat-lb">×1.00</span>')
 ),
-mk('◐','Invert','i'),mk('◑','Grayscale','g'),mk('🜂','Sepia','se'),mk('❋','Blur','bl'),
+mk('Inv','Invert','i'),mk('Gry','Grayscale','g'),mk('Sep','Sepia','se'),mk('Blur','Blur','bl'),
 mk('⇄','Flip horizontal','fx'),mk('⇅','Flip vertical','fy'),
-mk('↻','Spin','spin'),mk('〜','Wobble','wob'),mk('🌈','Rainbow','rb'),mk('▤','CRT scanlines','scan')
+mk('Spin','Spin','spin'),mk('Wob','Wobble','wob'),mk('RB','Rainbow','rb'),mk('Scan','CRT scanlines','scan')
 );
 $('<button class="btn btn-sm wide" type="button">Reset all</button>').on('click',()=>resetFx()).appendTo(rack);
 cog.on('click',function(){
@@ -293,7 +307,7 @@ else lc.appendChild(bar[0]);
 }
 return true;
 };
-if(!dock())bar.css({position:'fixed',left:'8px',bottom:'150px',width:'210px',zIndex:2147483000});
+if(!dock())bar.css({position:'fixed',left:'8px',bottom:'150px',zIndex:2147483000});
 setInterval(dock,800);
 
 let dg=false,ox=0,oy=0;
