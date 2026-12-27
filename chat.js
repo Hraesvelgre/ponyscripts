@@ -1,4 +1,4 @@
-/* chat.js v30 — pink.horse */
+/* chat.js v31 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -602,6 +602,31 @@ fact:["%u shares a pony fact nobody asked for.","%u knows a thing about hooves."
 story:["%u starts a story. It goes on.","%u tells a tall tale about %t.","%u's story has three false endings."]
 };
 
+const BAT=L(`
+EEEEEEEEEEEEEEEEEEEEEEEE
+eeeeEEEEeeeEEEEEEEE
+%u hangs upside down and stares at you upside down.
+%u clicks at %t. Sonar, probably.
+%u shrieks. Somewhere, a window rattles.
+%u wraps %t up in a leathery wing.
+%u hangs from the ceiling by their back hooves, brooding.
+%u chitters softly and settles against %t.
+%u steals a mango and eats it upside down.
+%u's ears swivel independently. One of them at %t.
+%u eeeee's at %t until %t eeee's back.
+%u flaps twice and drops onto %t from above.
+%u grooms their own wing, one membrane at a time.
+%u purrs like a broken engine.
+%u nips at %t's ear and clicks.
+%u wraps their wings round themselves like a cloak.
+%u eeeeee's a whole tune. It's not a good tune.
+%u is asleep by dawn and awake at dusk, obviously.
+%u does the bat thing where they hang and sulk at the same time.
+%u's fangs are out. %t is being examined.
+%u boops %t with a nose like a cold bean.
+%u eeeeeeeEEEEEEEEEs directly into %t's ear.
+%u flutters up to the rafters and refuses to come down.`);
+
 const FORT=L(`
 The crystal ball swirls: a pink pony arrives with cake before the week is out.
 Your cutie mark is closer than you think. Keep going.
@@ -670,7 +695,6 @@ Send a suggestive message with no context.
 Compliment somepony's flank, specifically.
 Type the next three messages in a breathy voice.
 Tell the chat something you'd only say at 2am.`);
-const BAP=['a rolled-up newspaper','a pillow','a wooden spoon','a wet towel','a broom','a book','a bare hoof','a bat pony hoof'];
 const SNOG=['soft and slow','all teeth','messy','brief and shocking','far too long','with a hoof on the cheek'];
 const ANS=['Eeyup.','Eenope.','Ask again later.','Definitely.','Doubtful.','Absolutely not.',"Yes, but you'll regret it.",'The stars say no.','The stars say yes.','Nope nope.','Almost certainly.','Give it a week.'];
 const SHIP=['would last three minutes and lie about it','married within the year, miserable within two','they have already discussed it','loud enough to get complaints','somepony is catching feelings',"they'd be sweet about it and that's somehow worse",'bickering the entire way through','one of them is in love and has not said','doomed. beautifully doomed',"they'd be good at it and unbearable about it"];
@@ -723,8 +747,8 @@ CMD.cmds=()=>out(Object.keys(CMD).concat('pony','ppadmin','ppreset').sort().map(
 CMD.pone=(s,u,a)=>pull(a||'pony',s);
 CMD.derpibooru=CMD.db=(s,u,a)=>pull(a,s);
 Object.keys(TXT).forEach(k=>{CMD[k]=(s,u,a)=>{const t=pk(TXT[k],s);out(t.replace(/%u/g,()=>u).replace(/%t/g,()=>tgt(s,u,a)))}});
+CMD.bap=CMD.bat=(s,u,a)=>{const t=pk(BAT,s);out(t.replace(/%u/g,()=>u).replace(/%t/g,()=>tgt(s,u,a)))};
 CMD.whack=(s,u,a)=>out(u+' whacks '+tgt(s,u,a)+' with a rolled-up newspaper.');
-CMD.bap=(s,u,a)=>out(u+' baps '+tgt(s,u,a)+' with '+pk(BAP,s)+'!');
 CMD.snog=(s,u,a)=>out(u+' snogs '+tgt(s,u,a)+'. It is '+pk(SNOG,s)+'.');
 CMD.boop=(s,u,a)=>out(u+' boops '+tgt(s,u,a)+' right on the nose.');
 CMD['8ball']=(s,u,a)=>out(u+' asks: '+(a||'...')+' — '+pk(ANS,s));
@@ -783,7 +807,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v30 — pink.horse');
+CMD.source=()=>out('chat.js v31 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
