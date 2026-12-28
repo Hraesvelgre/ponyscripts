@@ -1,4 +1,4 @@
-/* chat.js v43 — pink.horse */
+/* chat.js v44 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -36,21 +36,18 @@ const BASE=`
 #pp-presets .btn{flex:1}
 #pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#pp-vc{display:inline-flex;align-items:stretch;gap:3px;margin:0 3px 0 0;vertical-align:middle}
-#pp-vc #pp-vol{display:inline-flex;align-items:stretch;gap:0;height:30px;border-radius:3px;overflow:hidden}
-#pp-vc #pp-vol .btn{height:30px!important;min-width:26px!important;width:26px;padding:0!important;margin:0!important;border-radius:0!important;display:flex!important;align-items:center;justify-content:center;background:#2b2b2b!important;border:1px solid #1b1b1b!important;border-right:0!important;color:#dcdcdc!important;box-shadow:none!important;line-height:1}
-#pp-vc #pp-vol .btn:first-child{border-radius:3px 0 0 3px!important}
-#pp-vc #pp-vol .btn:last-child{border-right:1px solid #1b1b1b!important;border-radius:0 3px 3px 0!important}
+#pp-vc{display:inline-flex;align-items:stretch;gap:2px;margin:0 4px 0 0;vertical-align:middle}
+#pp-vc #pp-vol{display:inline-flex;align-items:stretch;gap:2px;height:30px}
+#pp-vc #pp-vol .btn{height:30px!important;min-width:28px!important;width:28px;padding:0!important;margin:0!important;border-radius:3px!important;display:flex!important;align-items:center;justify-content:center;background:#2b2b2b!important;border:1px solid #4a4a4a!important;color:#e8e8e8!important;box-shadow:none!important;line-height:1}
 #pp-vc #pp-vol .btn:hover{background:#3a3a3a!important;color:#fff!important}
 #pp-vc #pp-vol .btn:active{background:#454545!important}
 #pp-vc #pp-vol svg{display:block;pointer-events:none}
-#pp-vc #pp-vol-n{min-width:38px!important;width:auto;padding:0 4px!important;font:700 11px/1 ui-monospace,Menlo,Consolas,monospace!important;font-variant-numeric:tabular-nums;background:#6ee06e!important;border:1px solid #1b1b1b!important;border-left:0!important;border-right:0!important;border-radius:0!important;color:#0b1f0b!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
-#pp-vc #pp-vol-n:hover{background:#7ff07f!important}
-#pp-vc #pp-vol-n.on{background:#4a4a4a!important;color:#a8a8a8!important}
-#pp-vc #pp-reload{height:30px!important;width:26px;min-width:26px!important;padding:0!important;margin:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:3px!important;background:#2b2b2b!important;border:1px solid #1b1b1b!important;color:#dcdcdc!important;box-shadow:none!important}
-#pp-vc #pp-reload:hover{background:#3a3a3a!important;color:#fff!important}
-#pp-vc #pp-reload.spin svg{animation:pp-spin .8s linear}
-@keyframes pp-spin{to{transform:rotate(360deg)}}
+#pp-vc #pp-vol-n{min-width:44px!important;width:auto;padding:0 6px!important;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace!important;font-variant-numeric:tabular-nums;background:#5cb85c!important;border:1px solid #4a4a4a!important;border-radius:3px!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+#pp-vc #pp-vol-n:hover{background:#6ec96e!important}
+#pp-vc #pp-vol-n.on{background:#b3244b!important;border-color:#ffb3e6!important;color:#fff!important}
+#pp-vc #pp-reload{height:30px!important;padding:0 9px!important;margin:0 4px 0 0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:3px!important;background:#2b2b2b!important;border:1px solid #4a4a4a!important;color:#ff9f1a!important;font:700 12px/1 'Baloo 2',system-ui,sans-serif!important;box-shadow:none!important;white-space:nowrap;vertical-align:middle}
+#pp-vc #pp-reload:hover{background:#3a3a3a!important;color:#ffb347!important}
+#pp-vc #pp-reload.spin{opacity:.5}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
 [data-pp-mute].on{background:#b3244b!important;color:#fff!important}
@@ -812,7 +809,7 @@ CMD.small=(s,u,a)=>{if(a)out(a.toLowerCase())};
 CMD.bits=(s,u)=>out(u+' has '+bits(u)+' bits.');
 CMD.daily=(s,u)=>{const day=new Date().toDateString(),k='pp-daily:'+u;if(ls(k,'')===day)return out(u+' already claimed today.');lset(k,day);setBits(u,bits(u)+100);out(u+' gets 100 bits. Total '+bits(u)+'.')};
 CMD.gamble=(s,u,a)=>{const n=Math.min(bits(u),Math.max(1,parseInt(a,10)||10));if(!n)return out(u+' has no bits to gamble. Try !daily');const w=num(s,2);setBits(u,bits(u)+(w?n:-n));out(u+(w?' won ':' lost ')+n+'. Total '+bits(u)+'.')};
-CMD.slots=(s,u)=>{if(bits(u)<10)return out('Slots cost 10 bits. Try !daily');const r=['🍎','🎵','🦋','💎','🌈','☁️'],g=[0,1,2].map(i=>pk(r,s+'#'+i));const win=g[0]===g[1]&&g[1]===g[2]?90:(g[0]===g[1]||g[1]===g[2])?15:0;setBits(u,bits(u)-10+win);out(g.join(' | ')+(win===90?' — triple! +90':win?' — pair. +15':' — nothing.'))};
+CMD.slots=(s,u,a)=>{if(bits(u)<10)return out('Slots cost 10 bits. Try !daily');const r=['🍎','🎵','🦋','💎','🌈','☁️'],g=[0,1,2].map(i=>pk(r,s+'#'+i));const win=g[0]===g[1]&&g[1]===g[2]?90:(g[0]===g[1]||g[1]===g[2])?15:0;setBits(u,bits(u)-10+win);out(g.join(' | ')+(win===90?' — triple! +90':win?' — pair. +15':' — nothing.'))};
 CMD.derby=s=>{
 if(race)return out('A race is already running. !bet <pony> <bits>');
 const odds=['Applejack','Rainbow Dash','Pinkie Pie','Twilight','Fluttershy','Rarity','Big Mac','Derpy'].map(x=>({x,o:(num(s+x,41)+15)/10}));
@@ -851,7 +848,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v43 — pink.horse');
+CMD.source=()=>out('chat.js v44 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -923,6 +920,7 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 const vcBar=$('<span id="pp-vc">');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
 .filter((e,i,a)=>e&&a.indexOf(e)===i);
+const volEl=()=>document.getElementById('volume-slider')||document.getElementById('volumeslider');
 let vol=parseInt(ls('pp-vol','100'),10);if(isNaN(vol))vol=100;
 let muted=false,lastVol=vol||100;
 
@@ -940,16 +938,47 @@ if(!n)return;
 n.textContent=muted?'0.00':(vol/100).toFixed(2);
 n.classList.toggle('on',muted);
 };
+
+/* the native slider is a jQuery UI widget on some builds and a range input on
+   others, so drive whichever one exists and fire the events it listens for */
+const setNative=function(v){
+const s=volEl();
+if(!s)return false;
+if(window.jQuery){
+try{
+if(jQuery(s).hasClass('ui-slider')){jQuery(s).slider('value',v);return true}
+}catch(e){}
+}
+if('value' in s){
+s.value=v;
+try{
+s.dispatchEvent(new Event('input',{bubbles:true}));
+s.dispatchEvent(new Event('change',{bubbles:true}));
+}catch(e){}
+if(window.jQuery){try{jQuery(s).trigger('input').trigger('change')}catch(e){}}
+return true;
+}
+return false;
+};
+
 const applyVol=v=>{
 vol=Math.max(0,Math.min(100,Math.round(v)));
 lset('pp-vol',vol);
-mediaEls().forEach(e=>{e.volume=vol/100;e.muted=muted||vol===0});
-const sl=$('#volume-slider');
-if(sl.length&&sl.hasClass('ui-slider')){try{sl.slider('value',vol/100)}catch(e){}}
-else{const el=document.getElementById('volumeslider');if(el)el.value=vol}
-try{const yp=window.PLAYER||window.player;if(yp&&yp.setVolume)yp.setVolume(vol)}catch(e){}
+mediaEls().forEach(e=>{try{e.volume=vol/100;e.muted=muted||vol===0}catch(x){}});
+setNative(vol);
+try{
+const yp=window.PLAYER||window.player;
+if(yp&&yp.setVolume)yp.setVolume(vol);
+}catch(e){}
 paintVol();
 };
+
+const readVol=()=>{
+const s=volEl();
+if(s&&'value' in s&&s.value!==''&&!isNaN(Number(s.value)))return Number(s.value);
+return vol;
+};
+
 const toggleMute=()=>{
 if(muted){muted=false;applyVol(lastVol||100)}
 else{lastVol=vol||100;muted=true;applyVol(0)}
@@ -974,25 +1003,22 @@ setTimeout(()=>{try{f.src=src}catch(e){}},150);
 
 const volBar=$('<span id="pp-vol">');
 $('<button class="btn btn-sm btn-default" type="button" title="Volume down">').html(SPK(0))
-.on('click',e=>{e.stopPropagation();applyVol(vol-5)}).appendTo(volBar);
+.on('click',e=>{e.stopPropagation();muted=false;applyVol(readVol()-5)}).appendTo(volBar);
 $('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
 .on('click',e=>{e.stopPropagation();toggleMute()})
 .on('wheel',function(ev){
 ev.preventDefault();
 ev.stopPropagation();
 muted=false;
-applyVol(vol+(ev.originalEvent.deltaY<0?5:-5));
+applyVol(readVol()+(ev.originalEvent.deltaY<0?5:-5));
 }).appendTo(volBar);
 $('<button class="btn btn-sm btn-default" type="button" title="Volume up">').html(SPK(2))
-.on('click',e=>{e.stopPropagation();applyVol(vol+5)}).appendTo(volBar);
-
-const rl=$('<button class="btn btn-sm btn-default" type="button" id="pp-reload" title="Reload media">')
-.html('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.6-5.9"/><path fill="currentColor" d="M20 3v6h-6z"/></svg>')
-.on('click',e=>{e.stopPropagation();reloadMedia()});
-rl[0].style.marginLeft='3px';
-
-vcBar.append(volBar,rl);
+.on('click',e=>{e.stopPropagation();muted=false;applyVol(readVol()+5)}).appendTo(volBar);
+vcBar.append(volBar);
 vcBar.on('click',e=>e.stopPropagation());
+
+const rl=$('<button class="btn btn-sm btn-default" type="button" id="pp-reload" title="Reload media">Reload Media</button>')
+.on('click',e=>{e.stopPropagation();reloadMedia()});
 
 $('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
 
@@ -1000,7 +1026,7 @@ $('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
 const bindMute=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
+const sl=volEl();
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
 if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
@@ -1013,16 +1039,38 @@ n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleM
 });
 };
 
+let bound=false;
+const bindSlider=()=>{
+const s=volEl();
+if(!s||bound)return;
+bound=true;
+if(window.jQuery){
+try{
+jQuery(s).on('slide slidechange',()=>{muted=false;paintVol()});
+jQuery(s).on('input change',()=>{muted=false;paintVol()});
+}catch(e){}
+}
+s.addEventListener('input',()=>{muted=false;paintVol()});
+s.addEventListener('change',()=>{muted=false;paintVol()});
+};
+
 const vcDock=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const anchor=document.getElementById('hdbutton')||document.getElementById('fullscreenbtn');
-if(anchor&&anchor.parentNode){
-if(vcBar[0].parentNode!==anchor.parentNode||vcBar[0].nextElementSibling!==anchor)anchor.parentNode.insertBefore(vcBar[0],anchor);
+const hd=document.getElementById('hdbutton')||document.getElementById('fullscreenbtn');
+if(hd&&hd.parentNode){
+if(vcBar[0].parentNode!==hd.parentNode||vcBar[0].nextElementSibling!==hd)hd.parentNode.insertBefore(vcBar[0],hd);
 }else if(vcBar[0].parentNode!==vc){
 vc.appendChild(vcBar[0]);
 }
+const fs=document.getElementById('fullscreenbtn');
+if(fs&&fs.parentNode){
+if(rl[0].parentNode!==fs.parentNode||rl[0].nextElementSibling!==fs)fs.parentNode.insertBefore(rl[0],fs);
+}else if(rl[0].parentNode!==vc){
+vc.appendChild(rl[0]);
+}
 bindMute();
+bindSlider();
 paintVol();
 };
 vcDock();
