@@ -920,117 +920,88 @@ const r=wrap[0].getBoundingClientRect();
 lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
-/* ---- audio control: speaker / amount / speaker, amount click mutes ---- */
+/* ---- audio control: docked before HD ---- */
+const lsx=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
+const lsetx=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+if(!document.getElementById('pp-vol-css')){
+const st=document.createElement('style');st.id='pp-vol-css';st.textContent="#pp-vc{display:inline-flex;align-items:center;margin-right:6px;vertical-align:middle}\n#pp-vol{display:inline-flex;align-items:center;gap:0}\n#pp-vol .btn{height:26px;min-width:26px;padding:0 5px;line-height:1;border-radius:0;margin:0;\n  background:#2b2b2b!important;border-color:#3a3a3a!important;color:#e8e8e8!important}\n#pp-vol .btn:hover{background:#3a3a3a!important;border-color:#5cb85c!important}\n#pp-vol .btn:first-child{border-top-left-radius:3px;border-bottom-left-radius:3px}\n#pp-vol .btn:last-child{border-top-right-radius:3px;border-bottom-right-radius:3px}\n#pp-vol-n{min-width:44px!important;font-variant-numeric:tabular-nums;font-weight:700;\n  background:#5cb85c!important;border-color:#5cb85c!important;color:#0b0718!important;\n  border-left:0!important;border-right:0!important}\n#pp-vol-n.on{background:#b3244b!important;border-color:#b3244b!important;color:#fff!important}\n[data-pp-mute].on{background:#b3244b!important;color:#fff!important}";
+(document.head||document.documentElement).appendChild(st);
+}
 const vcBar=$('<span id="pp-vc">');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
 .filter((e,i,a)=>e&&a.indexOf(e)===i);
-const volEl=()=>document.getElementById('volume-slider')||document.getElementById('volumeslider');
-let vol=parseInt(ls('pp-vol','100'),10);if(isNaN(vol))vol=100;
+const slider=()=>{const s=$('#volume-slider');return s.length&&s.hasClass('ui-slider')?s:null};
+
+let vol=parseInt(lsx('pp-vol','100'),10); if(isNaN(vol))vol=100;
 let muted=false,lastVol=vol||100;
 
-const SPK=function(waves){
-return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">'+
-'<path fill="currentColor" d="M3 9.2h3.4L11 5.4v13.2L6.4 14.8H3z"/>'+
-(waves?'<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M14.4 9.1a4.1 4.1 0 0 1 0 5.8"/>':'')+
-(waves>1?'<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M17.3 6.4a8 8 0 0 1 0 11.2"/>':'')+
-'</svg>';
+const readNative=()=>{
+const sl=slider();
+if(sl){try{const v=Number(sl.slider('value'));if(!isNaN(v))return Math.round(v*100)}catch(e){}}
+const el=document.getElementById('volumeslider');
+if(el&&el.value!==''){const n=Number(el.value);if(!isNaN(n))return n>1?Math.round(n):Math.round(n*100)}
+const m=mediaEls()[0];
+if(m&&!m.muted)return Math.round(m.volume*100);
+return vol;
 };
 
 const paintVol=()=>{
 const n=document.getElementById('pp-vol-n');
 if(!n)return;
-n.textContent=muted?'0.00':(vol/100).toFixed(2);
-n.classList.toggle('on',muted);
-};
-
-/* the native slider is a jQuery UI widget on some builds and a range input on
-   others, so drive whichever one exists and fire the events it listens for */
-const setNative=function(v){
-const s=volEl();
-if(!s)return false;
-if(window.jQuery){
-try{
-if(jQuery(s).hasClass('ui-slider')){jQuery(s).slider('value',v);return true}
-}catch(e){}
-}
-if('value' in s){
-s.value=v;
-try{
-s.dispatchEvent(new Event('input',{bubbles:true}));
-s.dispatchEvent(new Event('change',{bubbles:true}));
-}catch(e){}
-if(window.jQuery){try{jQuery(s).trigger('input').trigger('change')}catch(e){}}
-return true;
-}
-return false;
+const v=muted?0:vol;
+n.textContent=(v/100).toFixed(2);
+n.classList.toggle('on',v===0);
+n.title=v===0?'Click to unmute':'Click to mute';
 };
 
 const applyVol=v=>{
 vol=Math.max(0,Math.min(100,Math.round(v)));
-lset('pp-vol',vol);
-mediaEls().forEach(e=>{try{e.volume=vol/100;e.muted=muted||vol===0}catch(x){}});
-setNative(vol);
-try{
-const yp=window.PLAYER||window.player;
-if(yp&&yp.setVolume)yp.setVolume(vol);
-}catch(e){}
+lsetx('pp-vol',vol);
+const sl=slider();
+if(sl){try{sl.slider('value',vol/100)}catch(e){}}
+const el=document.getElementById('volumeslider');
+if(el){el.value=(el.max&&Number(el.max)>1)?vol:vol/100;$(el).trigger('input').trigger('change')}
+mediaEls().forEach(e=>{e.volume=vol/100;e.muted=muted||vol===0});
 paintVol();
 };
 
-const readVol=()=>{
-const s=volEl();
-if(s&&'value' in s&&s.value!==''&&!isNaN(Number(s.value)))return Number(s.value);
-return vol;
+const syncMute=()=>{
+const m=mediaEls()[0];
+muted=m?!!m.muted:readNative()===0;
+if(!muted){const v=readNative();if(v>0)vol=v}
+paintVol();
 };
 
 const toggleMute=()=>{
+const mb=document.getElementById('mutebtn');
+if(mb){mb.click();setTimeout(syncMute,0);return}
 if(muted){muted=false;applyVol(lastVol||100)}
 else{lastVol=vol||100;muted=true;applyVol(0)}
 };
 
-function reloadMedia(){
-const b=document.getElementById('pp-reload');
-if(b){b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),900)}
-try{socket.emit('playerReady')}catch(e){}
-setTimeout(()=>{
-const v=document.querySelector('#ytapiplayer_html5_api, video');
-const dead=!v||(v.tagName==='VIDEO'&&v.readyState<2&&!v.currentTime);
-if(!dead)return;
-const f=document.getElementById('ytapiplayer');
-if(f&&f.tagName==='IFRAME'){
-const src=f.src;
-f.src='about:blank';
-setTimeout(()=>{try{f.src=src}catch(e){}},150);
-}
-},1600);
-}
+const syncVol=()=>{
+if(muted)return;
+const v=readNative();
+if(v!==vol){vol=v;paintVol()}
+};
 
+const spk=t=>$('<button class="btn btn-sm btn-default" type="button" title="Mute">'+t+'</button>').on('click',toggleMute);
 const volBar=$('<span id="pp-vol">');
-$('<button class="btn btn-sm btn-default" type="button" title="Volume down">').html(SPK(0))
-.on('click',e=>{e.stopPropagation();muted=false;applyVol(readVol()-5)}).appendTo(volBar);
+spk('🔊').appendTo(volBar);
 $('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
-.on('click',e=>{e.stopPropagation();toggleMute()})
+.on('click',toggleMute)
 .on('wheel',function(ev){
 ev.preventDefault();
-ev.stopPropagation();
-muted=false;
-applyVol(readVol()+(ev.originalEvent.deltaY<0?5:-5));
+if(muted){muted=false;mediaEls().forEach(e=>{e.muted=false})}
+applyVol(vol+(ev.originalEvent.deltaY<0?5:-5));
 }).appendTo(volBar);
-$('<button class="btn btn-sm btn-default" type="button" title="Volume up">').html(SPK(2))
-.on('click',e=>{e.stopPropagation();muted=false;applyVol(readVol()+5)}).appendTo(volBar);
+spk('🔊').appendTo(volBar);
 vcBar.append(volBar);
-vcBar.on('click',e=>e.stopPropagation());
 
-const rl=$('<button class="btn btn-sm btn-default" type="button" id="pp-reload" title="Reload media">Reload Media</button>')
-.on('click',e=>{e.stopPropagation();reloadMedia()});
-
-$('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
-
-/* native amount also mutes — decimals allowed */
 const bindMute=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const sl=volEl();
+const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
 if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
@@ -1043,39 +1014,22 @@ n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleM
 });
 };
 
-let bound=false;
-const bindSlider=()=>{
-const s=volEl();
-if(!s||bound)return;
-bound=true;
-if(window.jQuery){
-try{
-jQuery(s).on('slide slidechange',()=>{muted=false;paintVol()});
-jQuery(s).on('input change',()=>{muted=false;paintVol()});
-}catch(e){}
-}
-s.addEventListener('input',()=>{muted=false;paintVol()});
-s.addEventListener('change',()=>{muted=false;paintVol()});
-};
-
+let volInit=false;
 const vcDock=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const hd=document.getElementById('hdbutton')||document.getElementById('fullscreenbtn');
-if(hd&&hd.parentNode){
-if(vcBar[0].parentNode!==hd.parentNode||vcBar[0].nextElementSibling!==hd)hd.parentNode.insertBefore(vcBar[0],hd);
-}else if(vcBar[0].parentNode!==vc){
-vc.appendChild(vcBar[0]);
-}
-const fs=document.getElementById('fullscreenbtn');
-if(fs&&fs.parentNode){
-if(rl[0].parentNode!==fs.parentNode||rl[0].nextElementSibling!==fs)fs.parentNode.insertBefore(rl[0],fs);
-}else if(rl[0].parentNode!==vc){
-vc.appendChild(rl[0]);
+if(vcBar[0].parentNode!==vc){
+const hd=document.getElementById('hdbutton');
+if(hd&&hd.parentNode===vc)vc.insertBefore(vcBar[0],hd);
+else vc.appendChild(vcBar[0]);
 }
 bindMute();
-bindSlider();
-paintVol();
+if(!volInit){
+const sv=parseInt(lsx('pp-vol',''),10);
+if(!isNaN(sv))applyVol(sv); else vol=readNative();
+volInit=true;
+}
+syncVol();paintVol();
 };
 vcDock();
 setInterval(vcDock,900);
