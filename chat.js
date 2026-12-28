@@ -1,4 +1,4 @@
-/* chat.js v33 — pink.horse */
+/* chat.js v35 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -242,6 +242,39 @@ Plaid Stripes|plaidstripes-idle-right.gif
 Pokey Pierce|stand_right.gif
 Police Pony|policepony-idle-right.gif
 Potion Nova|potionnova-idle-right.gif
+Pound Cake|pound-idle-right.gif
+PP Fili-Second|fili-second-idle-right.gif
+PP Hum Drum|humdrum-idle-right.gif
+PP Masked Matter-Horn|masked-matterhorn-idle1-right.gif
+PP Mistress Mare-velous|mistress-marevelous-idle-right.gif
+PP Radiance|radiance-idle-right.gif
+PP Saddle Rager|saddle-rager-idle-right.gif
+PP Zapp|zapp-idle-right.gif
+Prince Blueblood|blueblood-idle-right.gif
+Prince Pharynx|pharynx-idle1-right.gif
+Princess Cadance|stand_right.gif
+Princess Cadance (Teenager)|stand_right.gif
+Princess Celestia|stand_right.gif
+Princess Celestia (Alternate Filly)|stand_right.gif
+Princess Celestia (Filly)|stand_right.gif
+Princess Ember|ember-idle-right.gif
+Princess Luna|luna_idle_right.gif
+Princess Luna (Filly)|stand_right.gif
+Princess Luna (Season 1)|stand_right.gif
+Princess Twilight Sparkle|p-twi-idle-right.gif
+Pumpkin Cake|pumpkin-idle-right.gif
+Queen Chrysalis|chrysalis-idle-right.gif
+Quiet Gestures|quietgestures-idle-right.gif
+Rainbow Blaze|rainbowblaze-idle-right.gif
+Rainbow Dash|stand_rainbow_right.gif
+Rainbow Dash (Filly)|stand_filly_dash_right.gif
+Rainbowshine|rainbowshine_idle_right.gif
+Raindrops|raindrops_standright.gif
+Random Pony|random-pony.gif
+Rarity|stand_rarity_right.gif
+Rarity (Filly)|rarityfilly_stand_right.gif
+Rarity's Father|r_dad_idle_right.gif
+Rarity's Mother|r_mom_idle_right.gif
 Raven|raven-idle-right.gif
 Rogue|rogue-idle-right.gif
 Roseluck|rose_stand_right.gif
@@ -674,29 +707,37 @@ const TRIV=[["What is the name of Twilight Sparkle's dragon assistant?",'Spike']
 const TAROT=['The Sun — warmth, and something you did not earn.','The Moon — a thing half hidden, and you already know what.','The Tower — the plan falls over. Good.','The Star — small hope, worth keeping.',"The Wheel — it turns whether or not you're ready.",'The Hermit — stay in tonight.','The Lovers — pick one.','The Fool — go on then.','Death — something ends and the room is bigger.','Judgement — say it out loud.'];
 const HAIKU=['Hooves on a cold floor / the kettle starts to whisper / nobody is up','Two wings in the dark / folding and unfolding / she cannot settle','Rain on the barn roof / a very small pony snores / the hay is warm','Cake in the morning / frosting on the doorknob too / this is normal now'];
 
-/* derpibooru. no rating bias at all — pass one if you want it, otherwise you get everything */
+/* derpibooru. rating words also accept the plain tag form, and a guarded query
+   that comes back empty is retried unguarded before giving up */
 const GUARD='-scat, -fart';
+const RATINGS={safe:'rating:safe',suggestive:'rating:suggestive',questionable:'rating:questionable',explicit:'rating:explicit',sfw:'rating:safe',nsfw:'rating:explicit'};
 const media=o=>{const r=o.representations||{},src=r.large||r.medium||r.full||o.view_url||'';if(!src)return'';return /\.(webm|mp4)(\?|$)/i.test(src)?'<video class="dimg" src="'+esc(src)+'" controls loop muted autoplay playsinline></video>':'<img class="dimg" src="'+esc(src)+'" referrerpolicy="no-referrer" alt="">'};
 let lastPull=0;
 function pull(q,s){
 if(Date.now()-lastPull<2500)return;lastPull=Date.now();
-const tags=String(q||'').split(',').map(x=>x.trim()).filter(x=>x&&x!=='*');
-const label=tags.length?tags.join(', '):'*';
-const url='https://derpibooru.org/api/v1/json/search/images?per_page=50&sf=score&sd=desc&q='+encodeURIComponent('('+label+'), '+GUARD);
-const get=p=>fetch(url+'&page='+p).then(r=>r.ok?r.json():null);
-get(1).then(j=>{
+const typed=String(q||'').trim();
+const tags=typed.split(',').map(x=>x.trim()).filter(x=>x&&x!=='*').map(x=>RATINGS[x.toLowerCase()]||x);
+const label=typed||'*';
+const api='https://derpibooru.org/api/v1/json/search/images?per_page=50&sf=score&sd=desc&page=';
+const search=(guard)=>{
+const query='('+(tags.length?tags.join(', '):'*')+')'+(guard?', '+GUARD:'');
+const url=api+encodeURIComponent(query);
+const get=p=>fetch(url.replace(/page=$/,'page='+p)).then(r=>r.ok?r.json():null);
+return get(1).then(j=>{
 if(!j||!j.total)return j;
 const p=num(s+'#p',Math.min(20,Math.ceil(j.total/50)))+1;
 return p===1?j:get(p).then(k=>k||j);
-}).then(j=>{
+});
+};
+search(true).then(j=>(j&&j.total)?j:search(false)).then(j=>{
 const a=(j&&j.images)||[];
-if(!a.length)return out('Derpibooru ['+label+']: nothing found.');
+if(!a.length)return out('Derpibooru ['+esc(label)+']: nothing found.');
 const o=pk(a,s),t=o.tags||[];
 const has=x=>t.indexOf(x)>-1;
 const rat=has('explicit')?'explicit':has('questionable')?'questionable':has('suggestive')?'suggestive':'';
 const inner='<a href="https://derpibooru.org/images/'+Number(o.id)+'" target="_blank" rel="noopener noreferrer">'+media(o)+'</a>';
 outH('Derpibooru ['+esc(label)+']: '+(rat?'<details class="sp"><summary>'+rat+' — click to reveal</summary>'+inner+'</details>':inner));
-}).catch(()=>out('Derpibooru ['+label+']: no answer, try again.'));
+}).catch(()=>out('Derpibooru ['+esc(label)+']: no answer, try again.'));
 }
 
 /* bits, saved in this browser */
@@ -778,7 +819,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v33 — pink.horse');
+CMD.source=()=>out('chat.js v35 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
