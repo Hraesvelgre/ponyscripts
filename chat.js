@@ -1,4 +1,4 @@
-/* chat.js v39 — pink.horse */
+/* chat.js v40 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -41,9 +41,8 @@ const BASE=`
 #pp-vol .btn{height:26px;min-width:26px;padding:0 5px;line-height:1;border-radius:0;margin:0}
 #pp-vol .btn:first-child{border-top-left-radius:3px;border-bottom-left-radius:3px}
 #pp-vol .btn:last-child{border-top-right-radius:3px;border-bottom-right-radius:3px}
-#pp-vol-n{min-width:46px!important;font-variant-numeric:tabular-nums;font-weight:700;border-left:0!important;border-right:0!important}
-#pp-vol-n.on{background:#b3244b!important;border-color:#ffb3e6!important;color:#fff!important}
-#pp-vol-n.live{background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}
+#pp-vol-n{min-width:44px!important;font-variant-numeric:tabular-nums;font-weight:700;border-left:0!important;border-right:0!important;background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}
+#pp-vol-n.on{background:#b3244b!important;border-color:#b3244b!important;color:#fff!important}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
 [data-pp-mute].on{background:#b3244b!important;color:#fff!important}
@@ -712,15 +711,17 @@ const TRIV=[["What is the name of Twilight Sparkle's dragon assistant?",'Spike']
 const TAROT=['The Sun — warmth, and something you did not earn.','The Moon — a thing half hidden, and you already know what.','The Tower — the plan falls over. Good.','The Star — small hope, worth keeping.',"The Wheel — it turns whether or not you're ready.",'The Hermit — stay in tonight.','The Lovers — pick one.','The Fool — go on then.','Death — something ends and the room is bigger.','Judgement — say it out loud.'];
 const HAIKU=['Hooves on a cold floor / the kettle starts to whisper / nobody is up','Two wings in the dark / folding and unfolding / she cannot settle','Rain on the barn roof / a very small pony snores / the hay is warm','Cake in the morning / frosting on the doorknob too / this is normal now'];
 
-/* derpibooru. filter 100000 is the default; 56027 is a permissive fallback */
+/* derpibooru. rating words are plain tags; the "Everything" filter is pinned
+   because the default filter hides explicit results entirely */
 const API='https://derpibooru.org/api/v1/json/search/images';
+const FILTER=56027;
 const GUARD='-scat, -fart';
-const RATINGS={safe:'rating:safe',suggestive:'rating:suggestive',questionable:'rating:questionable',explicit:'rating:explicit',sfw:'rating:safe',nsfw:'rating:explicit'};
+const RATINGS={sfw:'safe',nsfw:'explicit'};
 const media=o=>{const r=o.representations||{},src=r.large||r.medium||r.full||o.view_url||'';if(!src)return'';return /\.(webm|mp4)(\?|$)/i.test(src)?'<video class="dimg" src="'+esc(src)+'" controls loop muted autoplay playsinline></video>':'<img class="dimg" src="'+esc(src)+'" referrerpolicy="no-referrer" alt="">'};
 let lastPull=0;
 
-function search(query,s,filter){
-const qs='?per_page=50&sf=score&sd=desc&q='+encodeURIComponent(query||'*')+(filter?'&filter_id='+filter:'');
+function search(query,s){
+const qs='?per_page=50&sf=score&sd=desc&filter_id='+FILTER+'&q='+encodeURIComponent(query||'*');
 const get=p=>fetch(API+qs+'&page='+p).then(r=>{
 if(!r.ok)throw new Error('HTTP '+r.status);
 return r.json();
@@ -741,15 +742,9 @@ const typed=String(q||'').trim();
 const raw=typed.split(',').map(x=>x.trim()).filter(x=>x&&x!=='*');
 const mapped=raw.map(x=>RATINGS[x.toLowerCase()]||x).join(', ');
 const label=typed||'*';
-const tries=[
-[mapped?(mapped+', '+GUARD):GUARD,100000],
-[mapped||'*',100000],
-[raw.join(', ')||'*',100000],
-[mapped||'*',56027],
-[mapped||'*',null]
-];
+const tries=[mapped?(mapped+', '+GUARD):GUARD, mapped||'*'];
 let lastErr='';
-const run=i=>search(tries[i][0],s,tries[i][1]).then(j=>{
+const run=i=>search(tries[i],s).then(j=>{
 if(j&&j.total)return j;
 if(i+1<tries.length)return run(i+1);
 return j;
@@ -848,7 +843,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v39 — pink.horse');
+CMD.source=()=>out('chat.js v40 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -917,53 +912,52 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 
 /* ---- audio control: speaker / amount / speaker, amount click mutes ---- */
 const vcBar=$('<span id="pp-vc">');
-const volEl=()=>document.getElementById('volume-slider')||document.getElementById('volumeslider');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
 .filter((e,i,a)=>e&&a.indexOf(e)===i);
-const readVol=()=>{const s=volEl();if(s)return Number(s.value);return parseInt(ls('pp-vol','100'),10)||100};
-let muted=false,lastVol=100;
+let vol=parseInt(ls('pp-vol','100'),10);if(isNaN(vol))vol=100;
+let muted=false,lastVol=vol||100;
+
 const paintVol=()=>{
 const n=document.getElementById('pp-vol-n');
 if(!n)return;
-n.textContent=muted?'0.00':(readVol()/100).toFixed(2);
+n.textContent=muted?'0.00':(vol/100).toFixed(2);
 n.classList.toggle('on',muted);
-n.classList.toggle('live',!muted&&readVol()>0);
 };
 const applyVol=v=>{
-v=Math.max(0,Math.min(100,Math.round(v)));
-lset('pp-vol',v);
-const s=volEl();
-if(s){s.value=v;$(s).trigger('input').trigger('change')}
-mediaEls().forEach(e=>{e.volume=v/100});
+vol=Math.max(0,Math.min(100,Math.round(v)));
+lset('pp-vol',vol);
+mediaEls().forEach(e=>{e.volume=vol/100;e.muted=muted||vol===0});
+const sl=$('#volume-slider');
+if(sl.length&&sl.hasClass('ui-slider')){try{sl.slider('value',vol/100)}catch(e){}}
+else{const el=document.getElementById('volumeslider');if(el)el.value=vol}
 paintVol();
 };
 const toggleMute=()=>{
 if(muted){muted=false;applyVol(lastVol||100)}
-else{lastVol=readVol()||100;muted=true;applyVol(0)}
+else{lastVol=vol||100;muted=true;applyVol(0)}
 };
 
 const volBar=$('<span id="pp-vol">');
-const spk=on=>on?'🔊':'🔈';
-$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
+$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔊</button>')
 .on('click',toggleMute).appendTo(volBar);
-const volN=$('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
+$('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
 .on('click',toggleMute)
 .on('wheel',function(ev){
 ev.preventDefault();
 muted=false;
-applyVol(readVol()+(ev.originalEvent.deltaY<0?5:-5));
+applyVol(vol+(ev.originalEvent.deltaY<0?5:-5));
 }).appendTo(volBar);
-$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
+$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔊</button>')
 .on('click',toggleMute).appendTo(volBar);
 vcBar.append(volBar);
 
 $('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
 
-/* ---- native amount also mutes; decimals allowed this time ---- */
+/* native amount also mutes — decimals allowed */
 const bindMute=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const sl=volEl();
+const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
 if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
@@ -976,17 +970,11 @@ n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleM
 });
 };
 
-let volInit=false;
 const vcDock=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
 if(vcBar[0].parentNode!==vc||vc.firstChild!==vcBar[0])vc.insertBefore(vcBar[0],vc.firstChild);
 bindMute();
-if(!volInit&&volEl()){
-const sv=parseInt(ls('pp-vol',''),10);
-if(!isNaN(sv))applyVol(sv);
-volInit=true;
-}
 paintVol();
 };
 vcDock();
