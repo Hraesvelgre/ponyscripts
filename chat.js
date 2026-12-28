@@ -1,4 +1,4 @@
-/* chat.js v45 — pink.horse */
+/* chat.js v46 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -36,18 +36,18 @@ const BASE=`
 #pp-presets .btn{flex:1}
 #pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#pp-vc{display:inline-flex;align-items:stretch;gap:2px;margin:0 4px 0 0;vertical-align:middle}
-#pp-vc #pp-vol{display:inline-flex;align-items:stretch;gap:2px;height:30px}
-#pp-vc #pp-vol .btn{height:30px!important;min-width:28px!important;width:28px;padding:0!important;margin:0!important;border-radius:3px!important;display:flex!important;align-items:center;justify-content:center;background:#2b2b2b!important;border:1px solid #4a4a4a!important;color:#e8e8e8!important;box-shadow:none!important;line-height:1}
+#pp-vc{display:inline-flex;align-items:stretch;gap:3px;margin:0 4px 0 0;vertical-align:middle}
+#pp-vc #pp-vol{display:inline-flex;align-items:stretch;gap:3px;height:30px}
+#pp-vc #pp-vol .btn{height:30px!important;min-width:28px!important;width:28px;padding:0!important;margin:0!important;border-radius:4px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:#2b2b2b!important;border:1px solid #3d3d3d!important;color:#f2f2f2!important;box-shadow:none!important;line-height:1}
 #pp-vc #pp-vol .btn:hover{background:#3a3a3a!important;color:#fff!important}
 #pp-vc #pp-vol .btn:active{background:#454545!important}
-#pp-vc #pp-vol svg{display:block;pointer-events:none}
-#pp-vc #pp-vol-n{min-width:44px!important;width:auto;padding:0 6px!important;font:700 12px/1 ui-monospace,Menlo,Consolas,monospace!important;font-variant-numeric:tabular-nums;background:#5cb85c!important;border:1px solid #4a4a4a!important;border-radius:3px!important;color:#fff!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
-#pp-vc #pp-vol-n:hover{background:#6ec96e!important}
-#pp-vc #pp-vol-n.on{background:#b3244b!important;border-color:#ffb3e6!important;color:#fff!important}
-#pp-vc #pp-reload{height:30px!important;padding:0 9px!important;margin:0 4px 0 0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:3px!important;background:#2b2b2b!important;border:1px solid #4a4a4a!important;color:#ff9f1a!important;font:700 12px/1 'Baloo 2',system-ui,sans-serif!important;box-shadow:none!important;white-space:nowrap;vertical-align:middle}
-#pp-vc #pp-reload:hover{background:#3a3a3a!important;color:#ffb347!important}
-#pp-vc #pp-reload.spin{opacity:.5}
+#pp-vc #pp-vol svg{display:block;pointer-events:none;width:15px;height:15px}
+#pp-vc #pp-vol-n{min-width:44px!important;width:auto;padding:0 5px!important;font:700 12px/1 'Baloo 2',system-ui,sans-serif!important;font-variant-numeric:tabular-nums;background:#5cb85c!important;border:1px solid #5cb85c!important;border-radius:4px!important;color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer;box-shadow:none!important}
+#pp-vc #pp-vol-n:hover{background:#6ec96e!important;border-color:#6ec96e!important}
+#pp-vc #pp-vol-n.on{background:#b3244b!important;border-color:#b3244b!important;color:#fff!important}
+#pp-vc #pp-reload{height:30px!important;padding:0 8px!important;margin:0 4px 0 0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;border-radius:4px!important;background:#2b2b2b!important;border:1px solid #3d3d3d!important;color:#e8890c!important;font:700 12px/1 'Baloo 2',system-ui,sans-serif!important;box-shadow:none!important;white-space:nowrap;vertical-align:middle}
+#pp-vc #pp-reload:hover{background:#3a3a3a!important;color:#ffa733!important}
+#pp-vc #pp-reload.spin{opacity:.55}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
 [data-pp-mute].on{background:#b3244b!important;color:#fff!important}
@@ -852,7 +852,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v45 — pink.horse');
+CMD.source=()=>out('chat.js v46 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
