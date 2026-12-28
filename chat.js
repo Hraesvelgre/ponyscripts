@@ -1,4 +1,4 @@
-/* chat.js v31 — pink.horse */
+/* chat.js v33 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -36,6 +36,12 @@ const BASE=`
 #pp-presets .btn{flex:1}
 #pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#pp-vc{display:inline-flex;gap:2px;align-items:center;margin-right:6px}
+#pp-vc .btn{height:24px;min-width:24px;padding:0 4px;line-height:1}
+#pp-vc .btn.on{background:#ffb3e6;color:#0b0718}
+#queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
+[data-pp-mute]{cursor:pointer}
+[data-pp-mute].on{background:#ffb3e6;color:#0b0718}
 `;
 const base=()=>{
 try{
@@ -236,39 +242,6 @@ Plaid Stripes|plaidstripes-idle-right.gif
 Pokey Pierce|stand_right.gif
 Police Pony|policepony-idle-right.gif
 Potion Nova|potionnova-idle-right.gif
-Pound Cake|pound-idle-right.gif
-PP Fili-Second|fili-second-idle-right.gif
-PP Hum Drum|humdrum-idle-right.gif
-PP Masked Matter-Horn|masked-matterhorn-idle1-right.gif
-PP Mistress Mare-velous|mistress-marevelous-idle-right.gif
-PP Radiance|radiance-idle-right.gif
-PP Saddle Rager|saddle-rager-idle-right.gif
-PP Zapp|zapp-idle-right.gif
-Prince Blueblood|blueblood-idle-right.gif
-Prince Pharynx|pharynx-idle1-right.gif
-Princess Cadance|stand_right.gif
-Princess Cadance (Teenager)|stand_right.gif
-Princess Celestia|stand_right.gif
-Princess Celestia (Alternate Filly)|stand_right.gif
-Princess Celestia (Filly)|stand_right.gif
-Princess Ember|ember-idle-right.gif
-Princess Luna|luna_idle_right.gif
-Princess Luna (Filly)|stand_right.gif
-Princess Luna (Season 1)|stand_right.gif
-Princess Twilight Sparkle|p-twi-idle-right.gif
-Pumpkin Cake|pumpkin-idle-right.gif
-Queen Chrysalis|chrysalis-idle-right.gif
-Quiet Gestures|quietgestures-idle-right.gif
-Rainbow Blaze|rainbowblaze-idle-right.gif
-Rainbow Dash|stand_rainbow_right.gif
-Rainbow Dash (Filly)|stand_filly_dash_right.gif
-Rainbowshine|rainbowshine_idle_right.gif
-Raindrops|raindrops_standright.gif
-Random Pony|random-pony.gif
-Rarity|stand_rarity_right.gif
-Rarity (Filly)|rarityfilly_stand_right.gif
-Rarity's Father|r_dad_idle_right.gif
-Rarity's Mother|r_mom_idle_right.gif
 Raven|raven-idle-right.gif
 Rogue|rogue-idle-right.gif
 Roseluck|rose_stand_right.gif
@@ -531,9 +504,7 @@ out('effects cleared');
 }
 window.ppClear=cmdPpReset;
 
-/* ---------- chat commands ----------
-   Replies are drawn locally in every viewer's chat and seeded from the message,
-   so everyone sees the same result and nobody's account has to post it. */
+/* ---------- chat commands ---------- */
 const loaded=Date.now();
 const line=d=>{const b=document.getElementById('messagebuffer');if(!b)return;d.addClass('bot-msg').appendTo(b);b.scrollTop=b.scrollHeight};
 const out=t=>line($('<div class="server-msg-reconnect">').text(t));
@@ -807,7 +778,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v31 — pink.horse');
+CMD.source=()=>out('chat.js v33 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -873,6 +844,84 @@ dg=false;
 const r=wrap[0].getBoundingClientRect();
 lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
+
+/* ---- video control utilities ---- */
+const vcBar=$('<span id="pp-vc">');
+const vcBtn=(icon,title,fn)=>$('<button class="btn btn-sm btn-default" type="button">')
+.text(icon).attr('title',title).on('click',fn).appendTo(vcBar);
+
+const findQueue=()=>{
+const q=(prompt('Find in playlist:')||'').trim().toLowerCase();
+$('#queue .queue_entry').removeClass('pp-hit').css('opacity','');
+if(!q)return;
+let n=0;
+$('#queue .queue_entry').each(function(){
+if($(this).text().toLowerCase().indexOf(q)>-1){$(this).addClass('pp-hit');n++}
+else $(this).css('opacity','.35');
+});
+out(n?n+' in the queue match "'+q+'".':'Nothing in the queue matches "'+q+'".');
+};
+
+const nsOn=()=>$('body').hasClass('nsfw-on');
+const toggleNS=()=>{
+const on=!nsOn();
+$('body').toggleClass('nsfw-on',on);
+lset('pp-nsfw',on?'1':'0');
+$('#pp-nsfw').toggleClass('on',on);
+};
+const askTimer=()=>{
+const s=parseInt(prompt('Timer, in seconds:')||'0',10);
+if(!s||s<1)return;
+const n=Math.min(3600,s);
+out('Timer set: '+n+'s.');
+setTimeout(()=>out('Your '+n+'s timer is up.'),n*1000);
+};
+
+vcBtn('☺','Emotes',()=>$('#emotelistbtn').trigger('click'));
+vcBtn('🔍','Find in playlist',findQueue);
+vcBtn('☰','Playlist',()=>$('#playlistbtn').trigger('click'));
+vcBtn('🔒','NSFW marker',toggleNS).attr('id','pp-nsfw');
+vcBtn('🕐','Timer',askTimer);
+$('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
+$('#pp-nsfw').toggleClass('on',nsOn());
+
+/* ---- click the volume number to mute ---- */
+let muted=false;
+const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
+.filter((e,i,a)=>e&&a.indexOf(e)===i);
+const showMute=()=>$('[data-pp-mute]').toggleClass('on',muted);
+const toggleMute=()=>{
+const mb=document.getElementById('mutebtn');
+if(mb){mb.click();muted=!muted;showMute();return}
+muted=!muted;
+mediaEls().forEach(e=>{e.muted=muted});
+showMute();
+out(muted?'Stream muted.':'Stream unmuted.');
+};
+const bindMute=()=>{
+const vc=document.getElementById('videocontrols');
+if(!vc)return;
+const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
+vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
+if(n.dataset.ppMute)return;
+const t=(n.textContent||'').trim();
+if(!t||t.length>4||/\./.test(t))return;
+if(!/^\d{1,3}%?$/.test(t))return;
+if(sl&&(n===sl||n.contains(sl)||sl.contains(n)))return;
+n.dataset.ppMute='1';
+n.title='Click to mute';
+n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleMute()},true);
+});
+};
+
+const vcDock=()=>{
+const vc=document.getElementById('videocontrols');
+if(!vc)return;
+if(vcBar[0].parentNode!==vc||vc.firstChild!==vcBar[0])vc.insertBefore(vcBar[0],vc.firstChild);
+bindMute();
+};
+vcDock();
+setInterval(vcDock,900);
 
 if(!$('#pp-bar').length){
 const bar=$('<div id="pp-bar">');
