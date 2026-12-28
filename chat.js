@@ -1,4 +1,4 @@
-/* chat.js v44 — pink.horse */
+/* chat.js v45 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -451,6 +451,7 @@ document.body.classList.remove('fx-spin-page','fx-wob-page');
 
 function paint(broad){
 clean();
+/* filter functions go on filter; scale is a transform, so it goes on transform */
 const f=[];
 if(fx.b!==100)f.push('brightness('+fx.b+'%)');
 if(fx.h||(fx.rb&&rbPhase))f.push('hue-rotate('+(((fx.h||0)+rbPhase)%360)+'deg)');
@@ -460,9 +461,12 @@ if(fx.se)f.push('sepia('+fx.se+'%)');
 if(fx.bl)f.push('blur('+fx.bl+'px)');
 if(fx.s<0)f.push('grayscale('+Math.min(100,-fx.s)+'%)');
 else if(fx.s!==100)f.push('saturate('+(fx.s/100)+')');
-if(fx.fx<0||fx.fy<0)f.push('scale('+(fx.fx<0?-1:1)+','+(fx.fy<0?-1:1)+')');
 const T=TGT(),S=STGT();
 T.style.filter=f.join(' ');
+if(fx.fx<0||fx.fy<0){
+S.style.transform='scale('+(fx.fx<0?-1:1)+','+(fx.fy<0?-1:1)+')';
+S.style.transformOrigin='center center';
+}
 S.classList.toggle('fx-spin',!!fx.spin);
 S.classList.toggle('fx-wobble',!!fx.wob);
 T.classList.toggle('fx-rainbow',!!fx.rb);
@@ -809,7 +813,7 @@ CMD.small=(s,u,a)=>{if(a)out(a.toLowerCase())};
 CMD.bits=(s,u)=>out(u+' has '+bits(u)+' bits.');
 CMD.daily=(s,u)=>{const day=new Date().toDateString(),k='pp-daily:'+u;if(ls(k,'')===day)return out(u+' already claimed today.');lset(k,day);setBits(u,bits(u)+100);out(u+' gets 100 bits. Total '+bits(u)+'.')};
 CMD.gamble=(s,u,a)=>{const n=Math.min(bits(u),Math.max(1,parseInt(a,10)||10));if(!n)return out(u+' has no bits to gamble. Try !daily');const w=num(s,2);setBits(u,bits(u)+(w?n:-n));out(u+(w?' won ':' lost ')+n+'. Total '+bits(u)+'.')};
-CMD.slots=(s,u,a)=>{if(bits(u)<10)return out('Slots cost 10 bits. Try !daily');const r=['🍎','🎵','🦋','💎','🌈','☁️'],g=[0,1,2].map(i=>pk(r,s+'#'+i));const win=g[0]===g[1]&&g[1]===g[2]?90:(g[0]===g[1]||g[1]===g[2])?15:0;setBits(u,bits(u)-10+win);out(g.join(' | ')+(win===90?' — triple! +90':win?' — pair. +15':' — nothing.'))};
+CMD.slots=(s,u)=>{if(bits(u)<10)return out('Slots cost 10 bits. Try !daily');const r=['🍎','🎵','🦋','💎','🌈','☁️'],g=[0,1,2].map(i=>pk(r,s+'#'+i));const win=g[0]===g[1]&&g[1]===g[2]?90:(g[0]===g[1]||g[1]===g[2])?15:0;setBits(u,bits(u)-10+win);out(g.join(' | ')+(win===90?' — triple! +90':win?' — pair. +15':' — nothing.'))};
 CMD.derby=s=>{
 if(race)return out('A race is already running. !bet <pony> <bits>');
 const odds=['Applejack','Rainbow Dash','Pinkie Pie','Twilight','Fluttershy','Rarity','Big Mac','Derpy'].map(x=>({x,o:(num(s+x,41)+15)/10}));
@@ -848,7 +852,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v44 — pink.horse');
+CMD.source=()=>out('chat.js v45 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
