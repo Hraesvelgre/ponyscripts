@@ -1,4 +1,4 @@
-/* chat.js v42 — pink.horse */
+/* chat.js v43 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -36,14 +36,21 @@ const BASE=`
 #pp-presets .btn{flex:1}
 #pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#pp-vol{display:inline-flex;align-items:stretch;margin:0 4px 0 0;vertical-align:middle}
-#pp-vol .btn{display:inline-flex;align-items:center;justify-content:center;height:26px;min-width:28px;padding:0 6px;margin:0;box-sizing:border-box;line-height:1;border-radius:0;box-shadow:none;font:700 12px/1 'Baloo 2',system-ui,sans-serif;background:#2b2b2b!important;border:1px solid #3a3a3a!important;color:#dcdcdc!important;text-shadow:none}
-#pp-vol .btn:first-child{border-radius:3px 0 0 3px}
-#pp-vol .btn:last-child{border-radius:0 3px 3px 0}
-#pp-vol .btn:hover{background:#3a3a3a!important;color:#fff!important}
-#pp-vol-n{min-width:48px!important;font-variant-numeric:tabular-nums;background:#6ec96e!important;border-color:#6ec96e!important;color:#14300f!important}
-#pp-vol-n:hover{background:#7fd97f!important}
-#pp-vol-n.on{background:#b3244b!important;border-color:#b3244b!important;color:#fff!important}
+#pp-vc{display:inline-flex;align-items:stretch;gap:3px;margin:0 3px 0 0;vertical-align:middle}
+#pp-vc #pp-vol{display:inline-flex;align-items:stretch;gap:0;height:30px;border-radius:3px;overflow:hidden}
+#pp-vc #pp-vol .btn{height:30px!important;min-width:26px!important;width:26px;padding:0!important;margin:0!important;border-radius:0!important;display:flex!important;align-items:center;justify-content:center;background:#2b2b2b!important;border:1px solid #1b1b1b!important;border-right:0!important;color:#dcdcdc!important;box-shadow:none!important;line-height:1}
+#pp-vc #pp-vol .btn:first-child{border-radius:3px 0 0 3px!important}
+#pp-vc #pp-vol .btn:last-child{border-right:1px solid #1b1b1b!important;border-radius:0 3px 3px 0!important}
+#pp-vc #pp-vol .btn:hover{background:#3a3a3a!important;color:#fff!important}
+#pp-vc #pp-vol .btn:active{background:#454545!important}
+#pp-vc #pp-vol svg{display:block;pointer-events:none}
+#pp-vc #pp-vol-n{min-width:38px!important;width:auto;padding:0 4px!important;font:700 11px/1 ui-monospace,Menlo,Consolas,monospace!important;font-variant-numeric:tabular-nums;background:#6ee06e!important;border:1px solid #1b1b1b!important;border-left:0!important;border-right:0!important;border-radius:0!important;color:#0b1f0b!important;display:flex!important;align-items:center;justify-content:center;cursor:pointer;box-shadow:none!important}
+#pp-vc #pp-vol-n:hover{background:#7ff07f!important}
+#pp-vc #pp-vol-n.on{background:#4a4a4a!important;color:#a8a8a8!important}
+#pp-vc #pp-reload{height:30px!important;width:26px;min-width:26px!important;padding:0!important;margin:0!important;display:flex!important;align-items:center;justify-content:center;border-radius:3px!important;background:#2b2b2b!important;border:1px solid #1b1b1b!important;color:#dcdcdc!important;box-shadow:none!important}
+#pp-vc #pp-reload:hover{background:#3a3a3a!important;color:#fff!important}
+#pp-vc #pp-reload.spin svg{animation:pp-spin .8s linear}
+@keyframes pp-spin{to{transform:rotate(360deg)}}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
 [data-pp-mute].on{background:#b3244b!important;color:#fff!important}
@@ -59,7 +66,7 @@ s.textContent=BASE;
 };
 
 /* ---------- data ----------
- every Desktop Ponies folder and its real standing gif, read from the repo */
+   every Desktop Ponies folder and its real standing gif, read from the repo */
 const CORNER=`A.K. Yearling|a.k.yearling-idle-right.gif
 Ace|ace-idle-right.gif
 Adagio Dazzle|adagio-idle-right.gif
@@ -591,7 +598,7 @@ nap:["%u curls up on %t.","%u falls asleep on %t's flank.","%t is used as a pill
 doze:["%u dozes off mid-sentence.","%u is already half asleep next to %t.","%t listens to %u snore."],
 stretch:["%u stretches out.","%u stretches, then flops onto %t.","%t is stretched over by %u."],
 trot:["%u trots over to %t.","%u trots a circle around %t.","%t is trotted past by %u."],
-prance:["%u prances.","%u prances in front of %t.","%t gets pranced around by %u."],
+prance:["%u prances.","%u prances in front of %t.","%t is pranced around by %u."],
 bounce:["%u bounces on the spot.","%u bounces into %t.","%t is bounced on by %u."],
 hide:["%u hides behind %t.","%u hides from %t, badly.","%t is used as cover by %u."],
 peek:["%u peeks at %t.","%u peeks over %t's shoulder.","%t is peeked at by %u."],
@@ -713,7 +720,7 @@ const TAROT=['The Sun — warmth, and something you did not earn.','The Moon —
 const HAIKU=['Hooves on a cold floor / the kettle starts to whisper / nobody is up','Two wings in the dark / folding and unfolding / she cannot settle','Rain on the barn roof / a very small pony snores / the hay is warm','Cake in the morning / frosting on the doorknob too / this is normal now'];
 
 /* derpibooru. rating words are plain tags; the "Everything" filter is pinned
-because the default filter hides explicit results entirely */
+   because the default filter hides explicit results entirely */
 const API='https://derpibooru.org/api/v1/json/search/images';
 const FILTER=56027;
 const GUARD='-scat, -fart';
@@ -844,7 +851,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v42 — pink.horse');
+CMD.source=()=>out('chat.js v43 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -852,6 +859,7 @@ MINE.pony=a=>pick(a);
 MINE.ppadmin=cmdAdmin;
 MINE.ppreset=cmdPpReset;
 MINE.reload=()=>location.reload();
+MINE.reloadmedia=MINE.rm=()=>reloadMedia();
 
 /* ---------- chat handler ---------- */
 on('chatMsg',d=>{
@@ -912,69 +920,79 @@ lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
 /* ---- audio control: speaker / amount / speaker, amount click mutes ---- */
+const vcBar=$('<span id="pp-vc">');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
 .filter((e,i,a)=>e&&a.indexOf(e)===i);
-const slider=()=>{const s=$('#volume-slider');return s.length&&s.hasClass('ui-slider')?s:null};
-
 let vol=parseInt(ls('pp-vol','100'),10);if(isNaN(vol))vol=100;
 let muted=false,lastVol=vol||100;
 
-const readNative=()=>{
-const sl=slider();
-if(sl){try{const v=Number(sl.slider('value'));if(!isNaN(v))return Math.round(v*100)}catch(e){}}
-const el=document.getElementById('volumeslider');
-if(el&&el.value!==''){const n=Number(el.value);if(!isNaN(n))return n>1?Math.round(n):Math.round(n*100)}
-const m=mediaEls()[0];
-if(m&&!m.muted)return Math.round(m.volume*100);
-return vol;
+const SPK=function(waves){
+return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">'+
+'<path fill="currentColor" d="M3 9.2h3.4L11 5.4v13.2L6.4 14.8H3z"/>'+
+(waves?'<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M14.4 9.1a4.1 4.1 0 0 1 0 5.8"/>':'')+
+(waves>1?'<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" d="M17.3 6.4a8 8 0 0 1 0 11.2"/>':'')+
+'</svg>';
 };
 
 const paintVol=()=>{
 const n=document.getElementById('pp-vol-n');
 if(!n)return;
-const v=muted?0:vol;
-n.textContent=(v/100).toFixed(2);
-n.classList.toggle('on',v===0);
-n.title=v===0?'Click to unmute':'Click to mute';
+n.textContent=muted?'0.00':(vol/100).toFixed(2);
+n.classList.toggle('on',muted);
 };
-
 const applyVol=v=>{
 vol=Math.max(0,Math.min(100,Math.round(v)));
 lset('pp-vol',vol);
-const sl=slider();
-if(sl){try{sl.slider('value',vol/100)}catch(e){}}
-const el=document.getElementById('volumeslider');
-if(el){el.value=(el.max&&Number(el.max)>1)?vol:vol/100;$(el).trigger('input').trigger('change')}
 mediaEls().forEach(e=>{e.volume=vol/100;e.muted=muted||vol===0});
+const sl=$('#volume-slider');
+if(sl.length&&sl.hasClass('ui-slider')){try{sl.slider('value',vol/100)}catch(e){}}
+else{const el=document.getElementById('volumeslider');if(el)el.value=vol}
+try{const yp=window.PLAYER||window.player;if(yp&&yp.setVolume)yp.setVolume(vol)}catch(e){}
 paintVol();
 };
-
-const syncMute=()=>{
-const m=mediaEls()[0];
-muted=m?!!m.muted:readNative()===0;
-if(!muted){const v=readNative();if(v>0)vol=v}
-paintVol();
-};
-
 const toggleMute=()=>{
-const mb=document.getElementById('mutebtn');
-if(mb){mb.click();setTimeout(syncMute,0);return}
 if(muted){muted=false;applyVol(lastVol||100)}
 else{lastVol=vol||100;muted=true;applyVol(0)}
 };
 
+function reloadMedia(){
+const b=document.getElementById('pp-reload');
+if(b){b.classList.add('spin');setTimeout(()=>b.classList.remove('spin'),900)}
+try{socket.emit('playerReady')}catch(e){}
+setTimeout(()=>{
+const v=document.querySelector('#ytapiplayer_html5_api, video');
+const dead=!v||(v.tagName==='VIDEO'&&v.readyState<2&&!v.currentTime);
+if(!dead)return;
+const f=document.getElementById('ytapiplayer');
+if(f&&f.tagName==='IFRAME'){
+const src=f.src;
+f.src='about:blank';
+setTimeout(()=>{try{f.src=src}catch(e){}},150);
+}
+},1600);
+}
+
 const volBar=$('<span id="pp-vol">');
-$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
-.on('click',toggleMute).appendTo(volBar);
+$('<button class="btn btn-sm btn-default" type="button" title="Volume down">').html(SPK(0))
+.on('click',e=>{e.stopPropagation();applyVol(vol-5)}).appendTo(volBar);
 $('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
-.on('click',toggleMute)
+.on('click',e=>{e.stopPropagation();toggleMute()})
 .on('wheel',function(ev){
 ev.preventDefault();
-if(muted){muted=false;mediaEls().forEach(e=>{e.muted=false})}
+ev.stopPropagation();
+muted=false;
 applyVol(vol+(ev.originalEvent.deltaY<0?5:-5));
 }).appendTo(volBar);
-$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
-.on('click',toggleMute).appendTo(volBar);
+$('<button class="btn btn-sm btn-default" type="button" title="Volume up">').html(SPK(2))
+.on('click',e=>{e.stopPropagation();applyVol(vol+5)}).appendTo(volBar);
+
+const rl=$('<button class="btn btn-sm btn-default" type="button" id="pp-reload" title="Reload media">')
+.html('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.6-5.9"/><path fill="currentColor" d="M20 3v6h-6z"/></svg>')
+.on('click',e=>{e.stopPropagation();reloadMedia()});
+rl[0].style.marginLeft='3px';
+
+vcBar.append(volBar,rl);
+vcBar.on('click',e=>e.stopPropagation());
 
 $('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
 
@@ -984,7 +1002,7 @@ const vc=document.getElementById('videocontrols');
 if(!vc)return;
 const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
-if(n.dataset.ppMute||n.closest('#pp-vol'))return;
+if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
 if(!t||t.length>6)return;
 if(!/^\d{1,3}(\.\d{1,2})?%?$/.test(t))return;
@@ -995,23 +1013,16 @@ n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleM
 });
 };
 
-let volInit=false;
 const vcDock=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const hd=document.getElementById('hdbutton');
-if(hd&&hd.parentNode){
-if(volBar[0].nextElementSibling!==hd)hd.insertAdjacentElement('beforebegin',volBar[0]);
-}else if(volBar[0].parentNode!==vc){
-vc.appendChild(volBar[0]);
+const anchor=document.getElementById('hdbutton')||document.getElementById('fullscreenbtn');
+if(anchor&&anchor.parentNode){
+if(vcBar[0].parentNode!==anchor.parentNode||vcBar[0].nextElementSibling!==anchor)anchor.parentNode.insertBefore(vcBar[0],anchor);
+}else if(vcBar[0].parentNode!==vc){
+vc.appendChild(vcBar[0]);
 }
 bindMute();
-if(!volInit){
-const sv=parseInt(ls('pp-vol')||'',10);
-if(!isNaN(sv))applyVol(sv); else vol=readNative();
-volInit=true;
-}
-if(!muted){const v=readNative();if(v!==vol){vol=v}}
 paintVol();
 };
 vcDock();
