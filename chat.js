@@ -1,4 +1,4 @@
-/* chat.js v37 — pink.horse */
+/* chat.js v39 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -36,14 +36,17 @@ const BASE=`
 #pp-presets .btn{flex:1}
 #pp-corner-wrap{position:fixed;left:10px;bottom:10px;width:140px;height:140px;z-index:9001;cursor:grab;touch-action:none;user-select:none}
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#pp-vc{display:inline-flex;gap:2px;align-items:center;margin-right:6px}
-#pp-vc .btn{height:24px;min-width:24px;padding:0 4px;line-height:1}
-#pp-vol{display:inline-flex;gap:2px;align-items:center}
-#pp-vol-n{min-width:40px!important;font-variant-numeric:tabular-nums}
+#pp-vc{display:inline-flex;align-items:center;margin-right:6px}
+#pp-vol{display:inline-flex;align-items:center;gap:0}
+#pp-vol .btn{height:26px;min-width:26px;padding:0 5px;line-height:1;border-radius:0;margin:0}
+#pp-vol .btn:first-child{border-top-left-radius:3px;border-bottom-left-radius:3px}
+#pp-vol .btn:last-child{border-top-right-radius:3px;border-bottom-right-radius:3px}
+#pp-vol-n{min-width:46px!important;font-variant-numeric:tabular-nums;font-weight:700;border-left:0!important;border-right:0!important}
 #pp-vol-n.on{background:#b3244b!important;border-color:#ffb3e6!important;color:#fff!important}
+#pp-vol-n.live{background:#5cb85c!important;border-color:#5cb85c!important;color:#fff!important}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
-[data-pp-mute].on{background:#ffb3e6;color:#0b0718}
+[data-pp-mute].on{background:#b3244b!important;color:#fff!important}
 `;
 const base=()=>{
 try{
@@ -108,7 +111,6 @@ Cheese Sandwich|cheese-sandwich-idle-right.gif
 Cherry Berry|cherry_berry_stand_right.gif
 Cloakseller|Cloakseller_idle_R.gif
 Cloud Kicker|idle_right.gif
-Cloudgazer|cloudgazer-idle-right.gif
 Cloudchaser|stand_cloudchaser_right.gif
 Cloudy Quartz|idle_right.gif
 Coco Pommel|stand_coco_right.gif
@@ -710,16 +712,22 @@ const TRIV=[["What is the name of Twilight Sparkle's dragon assistant?",'Spike']
 const TAROT=['The Sun — warmth, and something you did not earn.','The Moon — a thing half hidden, and you already know what.','The Tower — the plan falls over. Good.','The Star — small hope, worth keeping.',"The Wheel — it turns whether or not you're ready.",'The Hermit — stay in tonight.','The Lovers — pick one.','The Fool — go on then.','Death — something ends and the room is bigger.','Judgement — say it out loud.'];
 const HAIKU=['Hooves on a cold floor / the kettle starts to whisper / nobody is up','Two wings in the dark / folding and unfolding / she cannot settle','Rain on the barn roof / a very small pony snores / the hay is warm','Cake in the morning / frosting on the doorknob too / this is normal now'];
 
-/* derpibooru */
+/* derpibooru. filter 100000 is the default; 56027 is a permissive fallback */
 const API='https://derpibooru.org/api/v1/json/search/images';
 const GUARD='-scat, -fart';
 const RATINGS={safe:'rating:safe',suggestive:'rating:suggestive',questionable:'rating:questionable',explicit:'rating:explicit',sfw:'rating:safe',nsfw:'rating:explicit'};
 const media=o=>{const r=o.representations||{},src=r.large||r.medium||r.full||o.view_url||'';if(!src)return'';return /\.(webm|mp4)(\?|$)/i.test(src)?'<video class="dimg" src="'+esc(src)+'" controls loop muted autoplay playsinline></video>':'<img class="dimg" src="'+esc(src)+'" referrerpolicy="no-referrer" alt="">'};
 let lastPull=0;
 
-function search(query,s){
-const qs='?per_page=50&sf=score&sd=desc&q='+encodeURIComponent('('+(query||'*')+')');
-const get=p=>fetch(API+qs+'&page='+p).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+function search(query,s,filter){
+const qs='?per_page=50&sf=score&sd=desc&q='+encodeURIComponent(query||'*')+(filter?'&filter_id='+filter:'');
+const get=p=>fetch(API+qs+'&page='+p).then(r=>{
+if(!r.ok)throw new Error('HTTP '+r.status);
+return r.json();
+}).then(j=>{
+if(j&&j.errors&&j.errors.length)throw new Error(String(j.errors[0]).slice(0,90));
+return j;
+});
 return get(1).then(j=>{
 if(!j||!j.total)return j;
 const p=num(s+'#p',Math.min(20,Math.ceil(j.total/50)))+1;
@@ -733,18 +741,32 @@ const typed=String(q||'').trim();
 const raw=typed.split(',').map(x=>x.trim()).filter(x=>x&&x!=='*');
 const mapped=raw.map(x=>RATINGS[x.toLowerCase()]||x).join(', ');
 const label=typed||'*';
-search(mapped+', '+GUARD,s).catch(()=>null)
-.then(j=>(j&&j.total)?j:search(mapped,s).catch(()=>null))
-.then(j=>(j&&j.total)?j:search(raw.join(', '),s).catch(()=>null))
-.then(j=>{
+const tries=[
+[mapped?(mapped+', '+GUARD):GUARD,100000],
+[mapped||'*',100000],
+[raw.join(', ')||'*',100000],
+[mapped||'*',56027],
+[mapped||'*',null]
+];
+let lastErr='';
+const run=i=>search(tries[i][0],s,tries[i][1]).then(j=>{
+if(j&&j.total)return j;
+if(i+1<tries.length)return run(i+1);
+return j;
+},e=>{
+lastErr=e.message;
+if(i+1<tries.length)return run(i+1);
+throw e;
+});
+run(0).then(j=>{
 const a=(j&&j.images)||[];
-if(!a.length)return out('Derpibooru ['+esc(label)+']: nothing found.');
+if(!a.length)return out('Derpibooru ['+esc(label)+']: nothing found'+(lastErr?' ('+lastErr+')':'')+'.');
 const o=pk(a,s),t=o.tags||[];
 const has=x=>t.indexOf(x)>-1;
 const rat=has('explicit')?'explicit':has('questionable')?'questionable':has('suggestive')?'suggestive':'';
 const inner='<a href="https://derpibooru.org/images/'+Number(o.id)+'" target="_blank" rel="noopener noreferrer">'+media(o)+'</a>';
 outH('Derpibooru ['+esc(label)+']: '+(rat?'<details class="sp"><summary>'+rat+' — click to reveal</summary>'+inner+'</details>':inner));
-}).catch(()=>out('Derpibooru ['+esc(label)+']: no answer, try again.'));
+}).catch(e=>out('Derpibooru ['+esc(label)+']: '+e.message));
 }
 
 /* bits, saved in this browser */
@@ -826,7 +848,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v37 — pink.horse');
+CMD.source=()=>out('chat.js v39 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -893,7 +915,7 @@ const r=wrap[0].getBoundingClientRect();
 lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
-/* ---- audio controls ---- */
+/* ---- audio control: speaker / amount / speaker, amount click mutes ---- */
 const vcBar=$('<span id="pp-vc">');
 const volEl=()=>document.getElementById('volume-slider')||document.getElementById('volumeslider');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
@@ -903,8 +925,9 @@ let muted=false,lastVol=100;
 const paintVol=()=>{
 const n=document.getElementById('pp-vol-n');
 if(!n)return;
-n.textContent=muted?'mute':String(Math.round(readVol()));
+n.textContent=muted?'0.00':(readVol()/100).toFixed(2);
 n.classList.toggle('on',muted);
+n.classList.toggle('live',!muted&&readVol()>0);
 };
 const applyVol=v=>{
 v=Math.max(0,Math.min(100,Math.round(v)));
@@ -920,17 +943,23 @@ else{lastVol=readVol()||100;muted=true;applyVol(0)}
 };
 
 const volBar=$('<span id="pp-vol">');
-$('<button class="btn btn-sm btn-default" type="button" title="Volume down">−</button>')
-.on('click',()=>{muted=false;applyVol(readVol()-10)}).appendTo(volBar);
-$('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">100</button>')
+const spk=on=>on?'🔊':'🔈';
+$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
 .on('click',toggleMute).appendTo(volBar);
-$('<button class="btn btn-sm btn-default" type="button" title="Volume up">+</button>')
-.on('click',()=>{muted=false;applyVol(readVol()+10)}).appendTo(volBar);
+const volN=$('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">1.00</button>')
+.on('click',toggleMute)
+.on('wheel',function(ev){
+ev.preventDefault();
+muted=false;
+applyVol(readVol()+(ev.originalEvent.deltaY<0?5:-5));
+}).appendTo(volBar);
+$('<button class="btn btn-sm btn-default" type="button" title="Mute">🔈</button>')
+.on('click',toggleMute).appendTo(volBar);
 vcBar.append(volBar);
 
 $('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
 
-/* ---- click the native volume number to mute as well ---- */
+/* ---- native amount also mutes; decimals allowed this time ---- */
 const bindMute=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
@@ -938,8 +967,8 @@ const sl=volEl();
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
 if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
-if(!t||t.length>4||/\./.test(t))return;
-if(!/^\d{1,3}%?$/.test(t))return;
+if(!t||t.length>6)return;
+if(!/^\d{1,3}(\.\d{1,2})?%?$/.test(t))return;
 if(sl&&(n===sl||n.contains(sl)||sl.contains(n)))return;
 n.dataset.ppMute='1';
 n.title='Click to mute';
