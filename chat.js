@@ -1,4 +1,4 @@
-/* chat.js v35 — pink.horse */
+/* chat.js v37 — pink.horse */
 (function boot(){
 if(!window.jQuery||!window.socket||!socket.on)return setTimeout(boot,100);
 if(!document.getElementById('messagebuffer'))return setTimeout(boot,100);
@@ -38,7 +38,9 @@ const BASE=`
 #pony-corner{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #pp-vc{display:inline-flex;gap:2px;align-items:center;margin-right:6px}
 #pp-vc .btn{height:24px;min-width:24px;padding:0 4px;line-height:1}
-#pp-vc .btn.on{background:#ffb3e6;color:#0b0718}
+#pp-vol{display:inline-flex;gap:2px;align-items:center}
+#pp-vol-n{min-width:40px!important;font-variant-numeric:tabular-nums}
+#pp-vol-n.on{background:#b3244b!important;border-color:#ffb3e6!important;color:#fff!important}
 #queue .pp-hit{outline:2px solid #ffb3e6;outline-offset:-2px}
 [data-pp-mute]{cursor:pointer}
 [data-pp-mute].on{background:#ffb3e6;color:#0b0718}
@@ -106,6 +108,7 @@ Cheese Sandwich|cheese-sandwich-idle-right.gif
 Cherry Berry|cherry_berry_stand_right.gif
 Cloakseller|Cloakseller_idle_R.gif
 Cloud Kicker|idle_right.gif
+Cloudgazer|cloudgazer-idle-right.gif
 Cloudchaser|stand_cloudchaser_right.gif
 Cloudy Quartz|idle_right.gif
 Coco Pommel|stand_coco_right.gif
@@ -601,7 +604,7 @@ introduce:["%u introduces %t to everypony.","%u does the introductions.","%u pre
 forgive:["%u forgives %t.","%u forgives %t, mostly.","%t is forgiven by %u."],
 joke:["%u tells a joke. It lands.","%u tells a joke. It doesn't.","%u's joke gets one pity laugh from %t."],
 pun:["%u makes a pun. %t groans.","%u puns. The room turns on them.","%u delivers a truly awful pun."],
-riddle:["%u poses a riddle. %t solves it in four seconds.","%u's riddle is unsolvable.","%u asks a riddle and answers it themselves."],
+riddle:["%u poses a riddle. %t solves it in four seconds.","%u's riddle is unsolvable.","%u asks a riddle and answers it himself."],
 fact:["%u shares a pony fact nobody asked for.","%u knows a thing about hooves.","%u recites a fact, incorrectly."],
 story:["%u starts a story. It goes on.","%u tells a tall tale about %t.","%u's story has three false endings."]
 };
@@ -707,29 +710,33 @@ const TRIV=[["What is the name of Twilight Sparkle's dragon assistant?",'Spike']
 const TAROT=['The Sun — warmth, and something you did not earn.','The Moon — a thing half hidden, and you already know what.','The Tower — the plan falls over. Good.','The Star — small hope, worth keeping.',"The Wheel — it turns whether or not you're ready.",'The Hermit — stay in tonight.','The Lovers — pick one.','The Fool — go on then.','Death — something ends and the room is bigger.','Judgement — say it out loud.'];
 const HAIKU=['Hooves on a cold floor / the kettle starts to whisper / nobody is up','Two wings in the dark / folding and unfolding / she cannot settle','Rain on the barn roof / a very small pony snores / the hay is warm','Cake in the morning / frosting on the doorknob too / this is normal now'];
 
-/* derpibooru. rating words also accept the plain tag form, and a guarded query
-   that comes back empty is retried unguarded before giving up */
+/* derpibooru */
+const API='https://derpibooru.org/api/v1/json/search/images';
 const GUARD='-scat, -fart';
 const RATINGS={safe:'rating:safe',suggestive:'rating:suggestive',questionable:'rating:questionable',explicit:'rating:explicit',sfw:'rating:safe',nsfw:'rating:explicit'};
 const media=o=>{const r=o.representations||{},src=r.large||r.medium||r.full||o.view_url||'';if(!src)return'';return /\.(webm|mp4)(\?|$)/i.test(src)?'<video class="dimg" src="'+esc(src)+'" controls loop muted autoplay playsinline></video>':'<img class="dimg" src="'+esc(src)+'" referrerpolicy="no-referrer" alt="">'};
 let lastPull=0;
-function pull(q,s){
-if(Date.now()-lastPull<2500)return;lastPull=Date.now();
-const typed=String(q||'').trim();
-const tags=typed.split(',').map(x=>x.trim()).filter(x=>x&&x!=='*').map(x=>RATINGS[x.toLowerCase()]||x);
-const label=typed||'*';
-const api='https://derpibooru.org/api/v1/json/search/images?per_page=50&sf=score&sd=desc&page=';
-const search=(guard)=>{
-const query='('+(tags.length?tags.join(', '):'*')+')'+(guard?', '+GUARD:'');
-const url=api+encodeURIComponent(query);
-const get=p=>fetch(url.replace(/page=$/,'page='+p)).then(r=>r.ok?r.json():null);
+
+function search(query,s){
+const qs='?per_page=50&sf=score&sd=desc&q='+encodeURIComponent('('+(query||'*')+')');
+const get=p=>fetch(API+qs+'&page='+p).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
 return get(1).then(j=>{
 if(!j||!j.total)return j;
 const p=num(s+'#p',Math.min(20,Math.ceil(j.total/50)))+1;
-return p===1?j:get(p).then(k=>k||j);
+return p===1?j:get(p).catch(()=>j);
 });
-};
-search(true).then(j=>(j&&j.total)?j:search(false)).then(j=>{
+}
+
+function pull(q,s){
+if(Date.now()-lastPull<2500)return;lastPull=Date.now();
+const typed=String(q||'').trim();
+const raw=typed.split(',').map(x=>x.trim()).filter(x=>x&&x!=='*');
+const mapped=raw.map(x=>RATINGS[x.toLowerCase()]||x).join(', ');
+const label=typed||'*';
+search(mapped+', '+GUARD,s).catch(()=>null)
+.then(j=>(j&&j.total)?j:search(mapped,s).catch(()=>null))
+.then(j=>(j&&j.total)?j:search(raw.join(', '),s).catch(()=>null))
+.then(j=>{
 const a=(j&&j.images)||[];
 if(!a.length)return out('Derpibooru ['+esc(label)+']: nothing found.');
 const o=pk(a,s),t=o.tags||[];
@@ -819,7 +826,7 @@ CMD.addquote=(s,u,a)=>{if(!a)return out('Add what?');quotes.push(a);quotes=quote
 CMD.seen=(s,u,a)=>{if(!a)return out('Seen who?');const k=Object.keys(seenAt).find(x=>same(x,a));out(k?k+' last spoke '+Math.round((Date.now()-seenAt[k])/60000)+' min ago.':'Not since I loaded.')};
 CMD.uptime=()=>out('Up '+Math.round((Date.now()-loaded)/60000)+' min.');
 CMD.timer=(s,u,a)=>{const n=Math.min(3600,Math.max(1,parseInt(a,10)||30));out(u+' set a timer: '+n+'s.');setTimeout(()=>out(u+', your timer is up.'),n*1000)};
-CMD.source=()=>out('chat.js v35 — pink.horse');
+CMD.source=()=>out('chat.js v37 — pink.horse');
 
 /* these change the page, so they only run for the person who typed them */
 const MINE=Object.create(null);
@@ -886,65 +893,50 @@ const r=wrap[0].getBoundingClientRect();
 lset('pp-pos',JSON.stringify({x:r.left,y:r.top}));
 });
 
-/* ---- video control utilities ---- */
+/* ---- audio controls ---- */
 const vcBar=$('<span id="pp-vc">');
-const vcBtn=(icon,title,fn)=>$('<button class="btn btn-sm btn-default" type="button">')
-.text(icon).attr('title',title).on('click',fn).appendTo(vcBar);
-
-const findQueue=()=>{
-const q=(prompt('Find in playlist:')||'').trim().toLowerCase();
-$('#queue .queue_entry').removeClass('pp-hit').css('opacity','');
-if(!q)return;
-let n=0;
-$('#queue .queue_entry').each(function(){
-if($(this).text().toLowerCase().indexOf(q)>-1){$(this).addClass('pp-hit');n++}
-else $(this).css('opacity','.35');
-});
-out(n?n+' in the queue match "'+q+'".':'Nothing in the queue matches "'+q+'".');
-};
-
-const nsOn=()=>$('body').hasClass('nsfw-on');
-const toggleNS=()=>{
-const on=!nsOn();
-$('body').toggleClass('nsfw-on',on);
-lset('pp-nsfw',on?'1':'0');
-$('#pp-nsfw').toggleClass('on',on);
-};
-const askTimer=()=>{
-const s=parseInt(prompt('Timer, in seconds:')||'0',10);
-if(!s||s<1)return;
-const n=Math.min(3600,s);
-out('Timer set: '+n+'s.');
-setTimeout(()=>out('Your '+n+'s timer is up.'),n*1000);
-};
-
-vcBtn('☺','Emotes',()=>$('#emotelistbtn').trigger('click'));
-vcBtn('🔍','Find in playlist',findQueue);
-vcBtn('☰','Playlist',()=>$('#playlistbtn').trigger('click'));
-vcBtn('🔒','NSFW marker',toggleNS).attr('id','pp-nsfw');
-vcBtn('🕐','Timer',askTimer);
-$('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
-$('#pp-nsfw').toggleClass('on',nsOn());
-
-/* ---- click the volume number to mute ---- */
-let muted=false;
+const volEl=()=>document.getElementById('volume-slider')||document.getElementById('volumeslider');
 const mediaEls=()=>[$('#ytapiplayer_html5_api')[0],$('#videowrap audio')[0],$('video')[0],$('audio')[0]]
 .filter((e,i,a)=>e&&a.indexOf(e)===i);
-const showMute=()=>$('[data-pp-mute]').toggleClass('on',muted);
-const toggleMute=()=>{
-const mb=document.getElementById('mutebtn');
-if(mb){mb.click();muted=!muted;showMute();return}
-muted=!muted;
-mediaEls().forEach(e=>{e.muted=muted});
-showMute();
-out(muted?'Stream muted.':'Stream unmuted.');
+const readVol=()=>{const s=volEl();if(s)return Number(s.value);return parseInt(ls('pp-vol','100'),10)||100};
+let muted=false,lastVol=100;
+const paintVol=()=>{
+const n=document.getElementById('pp-vol-n');
+if(!n)return;
+n.textContent=muted?'mute':String(Math.round(readVol()));
+n.classList.toggle('on',muted);
 };
+const applyVol=v=>{
+v=Math.max(0,Math.min(100,Math.round(v)));
+lset('pp-vol',v);
+const s=volEl();
+if(s){s.value=v;$(s).trigger('input').trigger('change')}
+mediaEls().forEach(e=>{e.volume=v/100});
+paintVol();
+};
+const toggleMute=()=>{
+if(muted){muted=false;applyVol(lastVol||100)}
+else{lastVol=readVol()||100;muted=true;applyVol(0)}
+};
+
+const volBar=$('<span id="pp-vol">');
+$('<button class="btn btn-sm btn-default" type="button" title="Volume down">−</button>')
+.on('click',()=>{muted=false;applyVol(readVol()-10)}).appendTo(volBar);
+$('<button class="btn btn-sm btn-default" type="button" id="pp-vol-n" title="Click to mute">100</button>')
+.on('click',toggleMute).appendTo(volBar);
+$('<button class="btn btn-sm btn-default" type="button" title="Volume up">+</button>')
+.on('click',()=>{muted=false;applyVol(readVol()+10)}).appendTo(volBar);
+vcBar.append(volBar);
+
+$('body').toggleClass('nsfw-on',ls('pp-nsfw','0')==='1');
+
+/* ---- click the native volume number to mute as well ---- */
 const bindMute=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
-const sl=document.getElementById('volume-slider')||document.getElementById('volumeslider');
+const sl=volEl();
 vc.querySelectorAll('span,div,button,label,a').forEach(n=>{
-if(n.dataset.ppMute)return;
+if(n.dataset.ppMute||n.closest('#pp-vc'))return;
 const t=(n.textContent||'').trim();
 if(!t||t.length>4||/\./.test(t))return;
 if(!/^\d{1,3}%?$/.test(t))return;
@@ -955,11 +947,18 @@ n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();toggleM
 });
 };
 
+let volInit=false;
 const vcDock=()=>{
 const vc=document.getElementById('videocontrols');
 if(!vc)return;
 if(vcBar[0].parentNode!==vc||vc.firstChild!==vcBar[0])vc.insertBefore(vcBar[0],vc.firstChild);
 bindMute();
+if(!volInit&&volEl()){
+const sv=parseInt(ls('pp-vol',''),10);
+if(!isNaN(sv))applyVol(sv);
+volInit=true;
+}
+paintVol();
 };
 vcDock();
 setInterval(vcDock,900);
